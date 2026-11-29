@@ -58,3 +58,43 @@ STATION_LABELS = {
     "Label_ControlRoom": ((-21.2, -12.8, 3.4), "CONTROL ROOM"),
     "Label_Maintenance": ((-1.0, -14.2, 2.8), "MAINTENANCE"),
 }
+
+
+# ---------------------------------------------------------------------------
+# AGV fleet (feature 01): guide-path roadmap, docks, handoff spots
+# ---------------------------------------------------------------------------
+# Under-ride AGVs carry pallets and raw bins that rest on stands. A load sits
+# on two rails at AGV_STAND_TOP; the AGV (deck top AGV_DECK_TOP) drives
+# between the rails and lifts its deck by AGV_LIFT to take the load.
+AGV_COUNT = 3
+AGV_SIZE = (1.30, 0.90)            # chassis length (along heading), width
+AGV_DECK_TOP = 0.35                # deck top with the lift down
+AGV_LIFT = 0.10                    # lift deck stroke
+AGV_STAND_TOP = 0.40               # rail top of pallet and bin stands
+AGV_PALLET_DECK_Z = 0.55           # pallet deck top on a stand (stand + 0.15 m pallet)
+AGV_PALLET_GAP_HALF = 0.75         # half width of the AGV openings in the palletiser fence
+AGV_DOCKS = ((7.0, -15.6), (9.0, -15.6), (11.0, -15.6))
+AGV_FG_BUFFER = ((25.05, -9.98), (25.05, -11.25))  # outbound pallets moved off the drop stand
+AGV_FORKLIFT_PARK = ((25.1, -3.1), 90.0)            # finished-goods forklift, clear of the corridor
+
+# Roadmap nodes (x, y). Name prefixes tell the C side what a node is for:
+# Dock = charger, Park = idle spot, PalletPick / FinishedDrop / RawPick / RawDrop =
+# handoff spots, everything else is a waypoint. Exported as Spot_AGV_<name>.
+AGV_NODES = {
+    "Dock1": AGV_DOCKS[0], "Dock2": AGV_DOCKS[1], "Dock3": AGV_DOCKS[2],
+    "JD1": (7.0, -11.3), "JD2": (9.0, -11.3), "JD3": (11.0, -11.3),
+    "WSE1": (14.2, -11.3), "WSE2": (14.2, -9.5),
+    "PalletSouth": (18.85, -9.5), "PalletPick": PALLET_CENTER, "PalletNorth": (18.85, -4.8),
+    "FGNorth": (23.1, -4.8), "FinishedDrop": (23.1, -11.0),
+    "NE": (18.85, 10.2), "N1": (6.0, 10.2), "N2": (-6.0, 10.2), "N3": (-11.8, 10.2),
+    "RawPick": (-14.5, 10.2), "RawWest": (-17.4, 10.0), "RawDrop": (-17.4, 7.4), "Park1": (-14.5, 7.9),
+}
+
+# Guide-path segments; each becomes two directed lanes (AGVLane_<a>_<b>, AGVLane_<b>_<a>).
+AGV_SEGMENTS = (
+    ("Dock1", "JD1"), ("Dock2", "JD2"), ("Dock3", "JD3"), ("JD1", "JD2"), ("JD2", "JD3"),
+    ("JD3", "WSE1"), ("WSE1", "WSE2"), ("WSE2", "PalletSouth"), ("PalletSouth", "PalletPick"),
+    ("PalletPick", "PalletNorth"), ("PalletNorth", "FGNorth"), ("FGNorth", "FinishedDrop"),
+    ("PalletNorth", "NE"), ("NE", "N1"), ("N1", "N2"), ("N2", "N3"), ("N3", "RawPick"),
+    ("RawPick", "Park1"), ("RawPick", "RawWest"), ("RawWest", "RawDrop"),
+)

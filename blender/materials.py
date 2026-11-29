@@ -72,4 +72,9 @@ def build_materials(tex):
                                emission_strength=5.0)
     M["ring_light"] = material("M_RingLight", (0.9, 0.95, 1.0), 0.0, 0.3, emission=(0.85, 0.92, 1.0),
                                emission_strength=4.0)
+
+    # AGV fleet (feature 01)
+    M["agv_body"] = material("M_AgvBody", (0.86, 0.62, 0.08), 0.2, 0.45)
+    M["agv_guide"] = material("M_AgvGuidePaint", (0.10, 0.36, 0.72), 0.0, 0.7)
+    M["agv_contact"] = material("M_AgvContactCopper", (0.72, 0.42, 0.22), 0.9, 0.3)
     return M
