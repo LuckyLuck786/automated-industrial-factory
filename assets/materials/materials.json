@@ -322,6 +322,34 @@
   "uv_tile_m": 1.0
  },
  {
+  "name": "M_LightCurtainBeam",
+  "base_color": [
+   0.3499999940395355,
+   0.019999999552965164,
+   0.019999999552965164
+  ],
+  "metallic": 0.0,
+  "roughness": 0.4000000059604645,
+  "alpha": 1.0,
+  "emission_strength": 1.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_LightCurtainHousing",
+  "base_color": [
+   0.11999999731779099,
+   0.11999999731779099,
+   0.12999999523162842
+  ],
+  "metallic": 0.4000000059604645,
+  "roughness": 0.4000000059604645,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
   "name": "M_MachineBlue",
   "base_color": [
    0.10000000149011612,
@@ -767,6 +795,286 @@
   "textures": [
    "wall_cladding"
   ],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WorkerBoots",
+  "base_color": [
+   0.07000000029802322,
+   0.05000000074505806,
+   0.03999999910593033
+  ],
+  "metallic": 0.0,
+  "roughness": 0.6000000238418579,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WorkerGloves",
+  "base_color": [
+   0.20000000298023224,
+   0.20999999344348907,
+   0.2199999988079071
+  ],
+  "metallic": 0.0,
+  "roughness": 0.800000011920929,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WorkerHelmet_Worker01",
+  "base_color": [
+   0.9300000071525574,
+   0.7200000286102295,
+   0.05999999865889549
+  ],
+  "metallic": 0.10000000149011612,
+  "roughness": 0.3499999940395355,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WorkerHelmet_Worker02",
+  "base_color": [
+   0.10000000149011612,
+   0.2800000011920929,
+   0.6600000262260437
+  ],
+  "metallic": 0.10000000149011612,
+  "roughness": 0.3499999940395355,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WorkerHelmet_Worker03",
+  "base_color": [
+   0.14000000059604645,
+   0.5199999809265137,
+   0.23999999463558197
+  ],
+  "metallic": 0.10000000149011612,
+  "roughness": 0.3499999940395355,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WorkerHelmet_Worker04",
+  "base_color": [
+   0.9200000166893005,
+   0.9200000166893005,
+   0.8999999761581421
+  ],
+  "metallic": 0.10000000149011612,
+  "roughness": 0.3499999940395355,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WorkerReflective",
+  "base_color": [
+   0.8600000143051147,
+   0.8700000047683716,
+   0.8700000047683716
+  ],
+  "metallic": 0.6000000238418579,
+  "roughness": 0.25,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WorkerSafetyGlasses",
+  "base_color": [
+   0.11999999731779099,
+   0.1599999964237213,
+   0.18000000715255737
+  ],
+  "metallic": 0.30000001192092896,
+  "roughness": 0.10000000149011612,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WorkerShirt",
+  "base_color": [
+   0.10000000149011612,
+   0.15000000596046448,
+   0.25999999046325684
+  ],
+  "metallic": 0.0,
+  "roughness": 0.800000011920929,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WorkerSkin_Worker01",
+  "base_color": [
+   0.800000011920929,
+   0.6200000047683716,
+   0.47999998927116394
+  ],
+  "metallic": 0.0,
+  "roughness": 0.699999988079071,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WorkerSkin_Worker02",
+  "base_color": [
+   0.5199999809265137,
+   0.36000001430511475,
+   0.25999999046325684
+  ],
+  "metallic": 0.0,
+  "roughness": 0.699999988079071,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WorkerSkin_Worker03",
+  "base_color": [
+   0.699999988079071,
+   0.5199999809265137,
+   0.4000000059604645
+  ],
+  "metallic": 0.0,
+  "roughness": 0.699999988079071,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WorkerSkin_Worker04",
+  "base_color": [
+   0.41999998688697815,
+   0.28999999165534973,
+   0.20999999344348907
+  ],
+  "metallic": 0.0,
+  "roughness": 0.699999988079071,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WorkerTablet",
+  "base_color": [
+   0.07999999821186066,
+   0.07999999821186066,
+   0.09000000357627869
+  ],
+  "metallic": 0.4000000059604645,
+  "roughness": 0.4000000059604645,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WorkerTabletScreen",
+  "base_color": [
+   0.019999999552965164,
+   0.029999999329447746,
+   0.03999999910593033
+  ],
+  "metallic": 0.0,
+  "roughness": 0.20000000298023224,
+  "alpha": 1.0,
+  "emission_strength": 1.2000000476837158,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WorkerTrousers",
+  "base_color": [
+   0.07000000029802322,
+   0.09000000357627869,
+   0.14000000059604645
+  ],
+  "metallic": 0.0,
+  "roughness": 0.8500000238418579,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WorkerVest_Worker01",
+  "base_color": [
+   0.949999988079071,
+   0.4000000059604645,
+   0.05999999865889549
+  ],
+  "metallic": 0.0,
+  "roughness": 0.6000000238418579,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WorkerVest_Worker02",
+  "base_color": [
+   0.8199999928474426,
+   0.8999999761581421,
+   0.11999999731779099
+  ],
+  "metallic": 0.0,
+  "roughness": 0.6000000238418579,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WorkerVest_Worker03",
+  "base_color": [
+   0.41999998688697815,
+   0.800000011920929,
+   0.1599999964237213
+  ],
+  "metallic": 0.0,
+  "roughness": 0.6000000238418579,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WorkerVest_Worker04",
+  "base_color": [
+   0.9200000166893005,
+   0.23999999463558197,
+   0.07999999821186066
+  ],
+  "metallic": 0.0,
+  "roughness": 0.6000000238418579,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
   "uv_tile_m": 1.0
  }
 ]

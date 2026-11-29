@@ -58,3 +58,41 @@ STATION_LABELS = {
     "Label_ControlRoom": ((-21.2, -12.8, 3.4), "CONTROL ROOM"),
     "Label_Maintenance": ((-1.0, -14.2, 2.8), "MAINTENANCE"),
 }
+
+# ---------------------------------------------------------------------------
+# Feature 2: workers. Walkway graph nodes (exported as Spot_Worker_<name>
+# markers on the floor) and the light curtains across the robot-cell gates.
+# Routes and schedules over these nodes live in src/workers.c.
+# ---------------------------------------------------------------------------
+WORKER_WAYPOINTS = {
+    "Op_Door": (-16.4, -10.3),        # outside the control-room glazing, by the e-stop panel
+    "Walk_South": (-16.0, -9.2),      # north-south walkway x -17..-15
+    "Walk_Junction": (-16.0, -11.3),
+    "Aisle_West": (-16.0, 1.1),       # main aisle, north lane (columns at y = 0)
+    "Aisle_C1": (-13.5, 1.1),
+    "Line_C1": (-13.5, 4.6),          # operator check point south of infeed C1
+    "Aisle_Cell01": (-8.0, 1.1),
+    "Gate01": (-8.0, 2.9),            # wait here for the Robot 01 protective stop
+    "Cell01_Work": (-8.0, 4.4),
+    "Aisle_Cell02": (4.0, 1.1),
+    "Gate02": (4.0, 2.9),
+    "Cell02_Work": (4.0, 4.4),
+    "Aisle_Inspect": (9.0, 1.1),
+    "Inspect": (9.0, 4.4),
+    "Aisle_Sort": (12.5, 1.1),
+    "Sort": (12.5, 4.4),
+    "Aisle_East": (14.2, 1.1),
+    "Pack": (14.9, -1.0),
+    "Pallet_West": (15.0, -7.4),
+    "Maint_South": (-6.6, -11.3),
+    "Maint_Entry": (-6.6, -15.15),
+    "Maint_Bench": (-4.4, -15.15),
+}
+# Light curtain emitter (A) and receiver (B) inside the south gate openings.
+LIGHT_CURTAINS = {
+    "01": ((-8.36, 3.7), (-7.64, 3.7)),
+    "02": ((3.64, 3.7), (4.36, 3.7)),
+}
+LIGHT_CURTAIN_HEIGHT = (0.15, 1.75)
+# Where each worker model stands in the .blend (the simulation moves them).
+WORKER_START = {"Worker01": "Op_Door", "Worker02": "Maint_Bench", "Worker03": "Inspect", "Worker04": "Aisle_West"}

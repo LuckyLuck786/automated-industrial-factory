@@ -2593,6 +2593,16 @@
    "flags": {}
   },
   {
+   "name": "LightCurtain01_Columns",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "LightCurtain02_Columns",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
    "name": "Maintenance_Area",
    "type": "MESH",
    "flags": {}
@@ -3786,6 +3796,136 @@
    "name": "Spot_Sorter",
    "type": "EMPTY",
    "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Aisle_C1",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Aisle_Cell01",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Aisle_Cell02",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Aisle_East",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Aisle_Inspect",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Aisle_Sort",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Aisle_West",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Cell01_Work",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Cell02_Work",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Curtain01_A",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Curtain01_B",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Curtain02_A",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Curtain02_B",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Gate01",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Gate02",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Inspect",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Line_C1",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Maint_Bench",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Maint_Entry",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Maint_South",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Op_Door",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Pack",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Pallet_West",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Sort",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Walk_Junction",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Worker_Walk_South",
+   "type": "EMPTY",
+   "flags": {}
   }
  ],
  "machines.glb": [
@@ -4014,6 +4154,22 @@
    }
   },
   {
+   "name": "LightCurtain01_Beams",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "LightCurtain02_Beams",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "noshadow": 1
+   }
+  },
+  {
    "name": "Packaging01_BlankMagazine",
    "type": "MESH",
    "flags": {}
@@ -4132,6 +4288,414 @@
   },
   {
    "name": "Sorter01_StatusLampPole",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker01_Chest",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker01_FootL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker01_FootR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker01_ForearmL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker01_ForearmR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker01_HandL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker01_HandR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker01_Head",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker01_Neck",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker01_Pelvis",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Worker01_ShinL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker01_ShinR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker01_ShoulderL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker01_ShoulderR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker01_Spine",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker01_Tablet",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker01_ThighL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker01_ThighR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker01_UpperArmL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker01_UpperArmR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker02_Chest",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker02_FootL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker02_FootR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker02_ForearmL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker02_ForearmR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker02_HandL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker02_HandR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker02_Head",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker02_Neck",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker02_Pelvis",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Worker02_ShinL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker02_ShinR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker02_ShoulderL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker02_ShoulderR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker02_Spine",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker02_Tablet",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker02_ThighL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker02_ThighR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker02_UpperArmL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker02_UpperArmR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker03_Chest",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker03_FootL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker03_FootR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker03_ForearmL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker03_ForearmR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker03_HandL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker03_HandR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker03_Head",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker03_Neck",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker03_Pelvis",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Worker03_ShinL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker03_ShinR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker03_ShoulderL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker03_ShoulderR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker03_Spine",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker03_Tablet",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker03_ThighL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker03_ThighR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker03_UpperArmL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker03_UpperArmR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker04_Chest",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker04_FootL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker04_FootR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker04_ForearmL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker04_ForearmR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker04_HandL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker04_HandR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker04_Head",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker04_Neck",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker04_Pelvis",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Worker04_ShinL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker04_ShinR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker04_ShoulderL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker04_ShoulderR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker04_Spine",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker04_Tablet",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker04_ThighL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker04_ThighR",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker04_UpperArmL",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Worker04_UpperArmR",
    "type": "MESH",
    "flags": {}
   }

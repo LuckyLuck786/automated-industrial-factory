@@ -14,6 +14,7 @@
 #include "model_loader.h"
 #include "renderer.h"
 #include "simulation.h"
+#include "workers_scene.h"
 
 typedef enum { MODEL_FACTORY, MODEL_MACHINES, MODEL_ROBOTS, MODEL_PRODUCTS, MODEL_COUNT } ModelId;
 
@@ -58,6 +59,7 @@ typedef struct {
     SceneZone zones[SCENE_MAX_ZONES];
     int zone_count;
     AABB building;
+    WorkerRig worker_rig;
 } FactoryScene;
 
 bool scene_load(FactoryScene *s, const char *root_dir);

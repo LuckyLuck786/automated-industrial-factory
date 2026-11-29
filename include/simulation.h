@@ -17,6 +17,7 @@
 #include "conveyor.h"
 #include "production.h"
 #include "robot.h"
+#include "workers.h"
 
 #define SIM_DT (1.0f / 120.0f)
 #define SIM_MAX_PRODUCTS 96
@@ -107,6 +108,8 @@ typedef struct FactoryLayout {
     AABB obstacles[SIM_MAX_OBSTACLES];
     char obstacle_name[SIM_MAX_OBSTACLES][32];
     int obstacle_count;
+
+    WorkerLayout workers; /* walkway graph, schedules, cells and light curtains */
 } FactoryLayout;
 
 typedef struct {
@@ -210,6 +213,8 @@ typedef struct Simulation {
     SimEvent events[SIM_EVENT_CAPACITY];
     int event_head, event_count;
     unsigned alarms;
+
+    Workers workers; /* people on the floor and the robots' safety speed scale */
 } Simulation;
 
 SimSettings sim_default_settings(void);

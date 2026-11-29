@@ -34,6 +34,7 @@ from layout import (BELT_TOP, BELT_WIDTH, BUILDING_HEIGHT, BUILDING_X, BUILDING_
 from machine_generator import TABLE_TOP, build_machines, status_lamp  # noqa: E402
 from materials import build_materials  # noqa: E402
 from robot_generator import build_robot  # noqa: E402
+from worker_generator import build_workers  # noqa: E402
 
 EXPORT_DIR = os.path.join(PROJECT_ROOT, "blender", "exports")
 ROOF = {"roof": 1, "noshadow": 1}
@@ -707,6 +708,7 @@ def main():
     build_conveyors(factory, M)
     build_markers(factory)
     build_machines(machines, M)
+    build_workers(factory, machines)
     for name, (pos, yaw) in ROBOTS.items():
         build_robot(name, pos, yaw, robots, M)
     build_products(products, M)
