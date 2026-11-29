@@ -39,9 +39,23 @@ uniform float u_fog_density;
 uniform int u_enable_ambient;
 uniform int u_enable_diffuse;
 uniform int u_enable_specular;
-uniform int u_debug_view;      // 0 shaded, 1 normals, 2 linear depth, 3 albedo
+uniform int u_debug_view;      // 0 shaded, 1 normals, 2 linear depth, 3 albedo, 4 AO only
 uniform float u_near;
 uniform float u_far;
+
+// SSAO (feature 09): blurred half-resolution occlusion of the 3D viewport.
+// Ambient light is multiplied by it, point-lamp diffuse by a fraction of it;
+// sun diffuse and all specular highlights stay undarkened.
+uniform sampler2D u_ao_tex;
+uniform int u_ssao;          // 1 = apply the AO texture
+uniform vec4 u_ao_viewport;  // viewport origin (pixels), 1 / width, 1 / height
+const float AO_POINT_DIFFUSE_FRACTION = 0.5;
+
+float ambient_occlusion()
+{
+    if (u_ssao == 0) return 1.0;
+    return texture(u_ao_tex, (gl_FragCoord.xy - u_ao_viewport.xy) * u_ao_viewport.zw).r;
+}
 
 // 3x3 percentage-closer filtering. The comparison sampler returns the
 // fraction of the 4 nearest shadow-map texels that are closer to the light.
@@ -86,6 +100,9 @@ void main()
         return;
     }
     if (u_debug_view == 3) { frag_color = vec4(pow(base.rgb, vec3(1.0 / 2.2)), 1.0); return; }
+    float ao = ambient_occlusion();
+    if (u_debug_view == 4) { frag_color = vec4(vec3(ao), 1.0); return; }
+    float point_ao = mix(1.0, ao, AO_POINT_DIFFUSE_FRACTION);
 
     float metal = clamp(u_metallic, 0.0, 1.0);
     float rough = clamp(u_roughness, 0.05, 1.0);
@@ -100,10 +117,10 @@ void main()
     // Ambient: blend ground and sky colour by how much the normal faces up.
     if (u_enable_ambient == 1) {
         vec3 ambient = mix(u_ground_ambient, u_sky_ambient, n.y * 0.5 + 0.5);
-        color += ambient * diffuse_color;
+        color += ambient * diffuse_color * ao;
         vec3 r = reflect(-v, n);
         vec3 env = mix(u_ground_ambient, u_sky_ambient * 1.6, clamp(r.y * 0.5 + 0.5, 0.0, 1.0));
-        color += env * specular_color * (1.0 - 0.7 * rough);
+        color += env * specular_color * (1.0 - 0.7 * rough) * ao;
     }
 
     // Key light: Lambert diffuse plus Blinn-Phong specular, both shadowed.
@@ -128,7 +145,7 @@ void main()
         if (nl <= 0.0) continue;
         float att = 1.0 - dist2 / range2;
         vec3 radiance = u_point_color[i] * (nl * att * att);
-        if (u_enable_diffuse == 1) color += diffuse_color * radiance;
+        if (u_enable_diffuse == 1) color += diffuse_color * radiance * point_ao;
         if (u_enable_specular == 1) {
             vec3 h = normalize(pl + v);
             color += specular_color * radiance * spec_norm * pow(max(dot(n, h), 0.0), shininess);

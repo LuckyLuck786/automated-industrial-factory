@@ -732,6 +732,7 @@ static void frame(Application *app, float dt)
     if (app->screen == SCREEN_ROBOT_LAB) screen_robot_lab_overlay(app);
     if (app->screen == SCREEN_ALGORITHMS) screen_algorithms_overlay(app);
     renderer_draw_shadows(r, scene_model_list(&app->scene), MODEL_COUNT - 1);
+    renderer_draw_ssao(r, scene_model_list(&app->scene), MODEL_COUNT - 1); /* SSAO (feature 09) */
     glViewport(0, 0, app->fb_w, app->fb_h);
     glDisable(GL_SCISSOR_TEST);
     glClearColor(UI_BG.r, UI_BG.g, UI_BG.b, 1.0f);
@@ -863,7 +864,7 @@ static int bench(Application *app)
         {SCREEN_DASHBOARD, -1, "dashboard"},
         {SCREEN_CINEMATIC, -1, "cinematic"},
     };
-    static const char *pass_name[RENDER_PASS_COUNT] = {"shadow", "opaque", "blend", "ui"};
+    static const char *pass_name[RENDER_PASS_COUNT] = {"shadow", "opaque", "blend", "ui", "ssao"};
     const int view_count = (int)(sizeof(views) / sizeof(views[0]));
     printf("[bench] framebuffer %dx%d, vsync off, %d frames per view (GPU ms from %d profiled frames)\n",
            app->fb_w, app->fb_h, BENCH_THROUGHPUT_FRAMES, BENCH_PROFILE_FRAMES);

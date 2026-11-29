@@ -585,9 +585,9 @@ void screen_algorithms_ui(Application *app)
         para(ui, x, &y, "compared with the stored depth (GL_LESS); nearer fragments overwrite.");
         para(ui, x, &y, "Transparent glass is drawn after opaque geometry with depth writes off.");
         y += 6;
-        const char *views[4] = {"Shaded", "Normals", "Depth", "Albedo"};
-        float vw = (w - 12) / 4.0f;
-        for (int i = 0; i < 4; ++i)
+        const char *views[5] = {"Shaded", "Normals", "Depth", "Albedo", "AO only"};
+        float vw = (w - 16) / 5.0f;
+        for (int i = 0; i < 5; ++i)
             if (ui_button(ui, ui_rect_make(x + (vw + 4) * (float)i, y, vw, 26), views[i],
                           rs->debug_view == i ? BUTTON_SELECTED : BUTTON_NORMAL))
                 rs->debug_view = i;
@@ -595,6 +595,7 @@ void screen_algorithms_ui(Application *app)
         para(ui, x, &y, "Blinn-Phong: I = ka Ia + kd (N.L) Il + ks (N.H)^n Il, per light");
         y += 4;
         ui_toggle(ui, ui_rect_make(x, y, w, 20), "Ambient (hemisphere sky / ground)", &rs->ambient); y += 24;
+        ui_toggle(ui, ui_rect_make(x, y, w, 20), "Ambient occlusion (SSAO, 16 samples, half res)", &rs->ssao); y += 24;
         ui_toggle(ui, ui_rect_make(x, y, w, 20), "Diffuse (Lambert N.L)", &rs->diffuse); y += 24;
         ui_toggle(ui, ui_rect_make(x, y, w, 20), "Specular (Blinn-Phong N.H)", &rs->specular); y += 24;
         ui_toggle(ui, ui_rect_make(x, y, w, 20), "Shadow mapping (4096 px, 3x3 PCF)", &rs->shadows); y += 24;

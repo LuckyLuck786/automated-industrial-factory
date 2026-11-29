@@ -123,6 +123,7 @@ static void cache_uniforms(Renderer *r, FactoryVariant variant)
     LOC(fog_density, "u_fog_density"); LOC(enable_ambient, "u_enable_ambient");
     LOC(enable_diffuse, "u_enable_diffuse"); LOC(enable_specular, "u_enable_specular");
     LOC(debug_view, "u_debug_view"); LOC(znear, "u_near"); LOC(zfar, "u_far");
+    LOC(ao_tex, "u_ao_tex"); LOC(ssao, "u_ssao"); LOC(ao_viewport, "u_ao_viewport"); /* SSAO (feature 09) */
 #undef LOC
 }
 
@@ -164,6 +165,19 @@ bool renderer_init(Renderer *r, const char *root)
     cache_uniforms(r, FACTORY_OPAQUE);
     cache_uniforms(r, FACTORY_ALPHA_TEST);
 
+    /* SSAO (feature 09): prepass variants of the factory program plus its own passes. */
+    r->prog_factory[FACTORY_SSAO_PREPASS] = renderer_load_program(root, "ssao_prepass.vert", "ssao_prepass.frag");
+    r->prog_factory[FACTORY_SSAO_PREPASS_ALPHA_TEST] =
+        load_program_defines(root, "ssao_prepass.vert", "ssao_prepass.frag", "#define ALPHA_TEST");
+    if (!r->prog_factory[FACTORY_SSAO_PREPASS] || !r->prog_factory[FACTORY_SSAO_PREPASS_ALPHA_TEST] ||
+        !ssao_init(&r->ssao, root)) {
+        fprintf(stderr, "[renderer] SSAO setup failed\n");
+        return false;
+    }
+    cache_uniforms(r, FACTORY_SSAO_PREPASS);
+    cache_uniforms(r, FACTORY_SSAO_PREPASS_ALPHA_TEST);
+    r->settings.ssao = true;
+
     /* Shadow map (sampled with hardware depth comparison, sampler2DShadow) and the
      * static-caster cache it is refreshed from each frame. 16-bit depth: the light
      * box is about 65 m deep, so one step is 1 mm, well below the shadow bias. */
@@ -203,6 +217,9 @@ void renderer_shutdown(Renderer *r)
 {
     glDeleteProgram(r->prog_factory[FACTORY_OPAQUE]);
     glDeleteProgram(r->prog_factory[FACTORY_ALPHA_TEST]);
+    glDeleteProgram(r->prog_factory[FACTORY_SSAO_PREPASS]); /* SSAO (feature 09) */
+    glDeleteProgram(r->prog_factory[FACTORY_SSAO_PREPASS_ALPHA_TEST]);
+    ssao_shutdown(&r->ssao);
     glDeleteProgram(r->prog_shadow);
     glDeleteProgram(r->prog_lines);
     glDeleteProgram(r->prog_sky);
@@ -459,6 +476,14 @@ static void use_factory_program(Renderer *r, FactoryVariant variant)
     glUniform1i(u->debug_view, s->debug_view);
     glUniform1f(u->znear, r->znear);
     glUniform1f(u->zfar, r->zfar);
+
+    /* SSAO (feature 09): blurred half-resolution AO covering the 3D viewport. */
+    bool ao = s->ssao && r->ssao.width > 0;
+    glUniform1i(u->ssao, ao);
+    glUniform1i(u->ao_tex, RENDER_AO_TEXTURE_UNIT);
+    glUniform4f(u->ao_viewport, (float)r->vp_x, (float)r->vp_y, 1.0f / (float)r->vp_w, 1.0f / (float)r->vp_h);
+    glActiveTexture(GL_TEXTURE0 + RENDER_AO_TEXTURE_UNIT);
+    glBindTexture(GL_TEXTURE_2D, ao ? ssao_result(&r->ssao) : 0);
 }
 
 typedef enum { DRAW_OPAQUE, DRAW_ALPHA_TEST, DRAW_BLEND } DrawClass;
@@ -590,6 +615,23 @@ void renderer_draw_shadows(Renderer *r, Model *const *models, int count)
     renderer_pass_end(r);
 }
 
+/* ---- SSAO (feature 09) ------------------------------------------------
+ * The prepass is the ordinary colour pass with the prepass shader variants
+ * bound, so it covers exactly what the main pass draws as opaque or
+ * alpha-tested (static batches, animated nodes, instances, roof cut-away). */
+void renderer_draw_ssao(Renderer *r, Model *const *models, int count)
+{
+    renderer_pass_begin(r, RENDER_PASS_SSAO);
+    if (r->settings.ssao && ssao_begin_prepass(&r->ssao, r->vp_w, r->vp_h)) {
+        use_factory_program(r, FACTORY_SSAO_PREPASS);
+        color_pass(r, models, count, DRAW_OPAQUE);
+        use_factory_program(r, FACTORY_SSAO_PREPASS_ALPHA_TEST);
+        color_pass(r, models, count, DRAW_ALPHA_TEST);
+        ssao_compute(&r->ssao, r->projection);
+    }
+    renderer_pass_end(r);
+}
+
 void renderer_draw(Renderer *r, Model *const *models, int count)
 {
     renderer_pass_begin(r, RENDER_PASS_OPAQUE);
@@ -626,6 +668,7 @@ void renderer_draw(Renderer *r, Model *const *models, int count)
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(GL_FALSE);
     glDisable(GL_CULL_FACE);
+    glUniform1i(r->u[r->variant].ssao, 0); /* SSAO (feature 09): AO texture holds the surface behind glass */
     color_pass(r, models, count, DRAW_BLEND); /* alpha-test variant, cutoff 0 unless MASK */
     if (r->settings.wireframe) glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     draw_beams(r);
