@@ -139,6 +139,26 @@ void screen_dashboard_ui(Application *app)
     float x0 = 12, top = TOP_BAR + 10, gap = 10;
     /* The window behind the panels is cleared to UI_BG; the live view is a hole for the 3D pass. */
 
+    /* Page tabs */
+    static const char *page_names[DASH_PAGE_COUNT] = {"LINE OVERVIEW", "OEE AND MAINTENANCE", "ENERGY", "ORDERS"};
+    const float tab_w = 220, tab_h = 30;
+    for (int i = 0; i < DASH_PAGE_COUNT; ++i)
+        if (ui_button(ui, ui_rect_make(x0 + (tab_w + 6) * (float)i, top, tab_w, tab_h), page_names[i],
+                      app->dash_page == (DashboardPage)i ? BUTTON_SELECTED : BUTTON_NORMAL))
+            app->dash_page = (DashboardPage)i;
+    top += tab_h + gap;
+    if (app->dash_page != DASH_LINE) {
+        Rect area = ui_rect_make(x0, top, W - 2 * x0, H - STATUS_BAR - 10 - top);
+        app->view_rect = ui_rect_make(0, TOP_BAR, 1, 1); /* no live view unless the page sets one */
+        switch (app->dash_page) {
+        case DASH_OEE: dashboard_page_oee(app, area); break;
+        case DASH_ENERGY: dashboard_page_energy(app, area); break;
+        case DASH_ORDERS: dashboard_page_orders(app, area); break;
+        default: break;
+        }
+        return;
+    }
+
     /* KPI row */
     char v[8][32];
     int done = c->passed + c->failed;

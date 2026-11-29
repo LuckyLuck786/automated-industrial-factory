@@ -38,6 +38,9 @@ typedef struct {
     int accepted, clipped, rejected;
 } ClipStats;
 
+/* Dashboard pages: the line overview plus one page per extra subsystem. */
+typedef enum { DASH_LINE, DASH_OEE, DASH_ENERGY, DASH_ORDERS, DASH_PAGE_COUNT } DashboardPage;
+
 typedef struct Application {
     struct GLFWwindow *window;
     char root[1024];
@@ -94,7 +97,8 @@ typedef struct Application {
     ClipRect clip_window;
     ClipStats clip_stats;
 
-    /* dashboard floor map */
+    /* dashboard */
+    DashboardPage dash_page;
     float map_zoom;
     float map_cx, map_cz;
     ClipStats map_stats;
@@ -134,6 +138,11 @@ void screen_algorithms_ui(Application *app);
 void screen_algorithms_overlay(Application *app);
 void screen_dashboard_ui(Application *app);
 void dashboard_floor_map(Application *app, Rect r, ClipStats *stats, float zoom, float cx, float cz);
+/* Extra dashboard pages, one file each. `area` is the content rectangle below the
+ * page tabs; a page that wants the 3D live view sets app->view_rect inside it. */
+void dashboard_page_oee(Application *app, Rect area);    /* src/ui_oee.c */
+void dashboard_page_energy(Application *app, Rect area); /* src/ui_energy.c */
+void dashboard_page_orders(Application *app, Rect area); /* src/ui_orders.c */
 void app_draw_sim_controls(Application *app, float x, float y, float w);
 
 #endif

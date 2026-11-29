@@ -93,6 +93,9 @@ if(FACTORY_BUILD_APP)
     src/application.c
     src/screens.c
     src/dashboard.c
+    src/ui_oee.c
+    src/ui_energy.c
+    src/ui_orders.c
     src/renderer.c
     src/lighting.c
     src/camera.c
