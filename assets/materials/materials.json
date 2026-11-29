@@ -43,7 +43,8 @@
   "alpha": 1.0,
   "emission_strength": 0.0,
   "textures": [
-   "brushed_metal"
+   "brushed_metal",
+   "brushed_metal_normal"
   ],
   "uv_tile_m": 0.8
  },
@@ -73,7 +74,8 @@
   "alpha": 1.0,
   "emission_strength": 0.0,
   "textures": [
-   "cardboard"
+   "cardboard",
+   "cardboard_normal"
   ],
   "uv_tile_m": 0.6
  },
@@ -131,7 +133,8 @@
   "alpha": 1.0,
   "emission_strength": 0.0,
   "textures": [
-   "concrete_floor"
+   "concrete_floor",
+   "concrete_floor_normal"
   ],
   "uv_tile_m": 4.0
  },
@@ -202,7 +205,9 @@
   "roughness": 0.3499999940395355,
   "alpha": 1.0,
   "emission_strength": 0.0,
-  "textures": [],
+  "textures": [
+   "epoxy_orange_peel_normal"
+  ],
   "uv_tile_m": 1.0
  },
  {
@@ -260,8 +265,10 @@
   "roughness": 0.4000000059604645,
   "alpha": 1.0,
   "emission_strength": 0.0,
-  "textures": [],
-  "uv_tile_m": 1.0
+  "textures": [
+   "checker_plate_normal"
+  ],
+  "uv_tile_m": 0.3
  },
  {
   "name": "M_Glass",
@@ -403,7 +410,8 @@
   "alpha": 1.0,
   "emission_strength": 0.0,
   "textures": [
-   "brushed_metal"
+   "brushed_metal",
+   "brushed_metal_normal"
   ],
   "uv_tile_m": 0.4
  },
@@ -564,8 +572,10 @@
   "roughness": 0.8500000238418579,
   "alpha": 1.0,
   "emission_strength": 0.0,
-  "textures": [],
-  "uv_tile_m": 1.0
+  "textures": [
+   "rubber_grip_normal"
+  ],
+  "uv_tile_m": 0.05
  },
  {
   "name": "M_SafetyRedPaint",

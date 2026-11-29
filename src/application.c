@@ -735,11 +735,13 @@ static void frame(Application *app, float dt)
     if (app->screen == SCREEN_ALGORITHMS) screen_algorithms_overlay(app);
     renderer_draw_shadows(r, scene_model_list(&app->scene), MODEL_COUNT - 1);
     renderer_draw_ssao(r, scene_model_list(&app->scene), MODEL_COUNT - 1); /* SSAO (feature 09) */
+    renderer_draw(r, scene_model_list(&app->scene), MODEL_COUNT - 1); /* feature 10: off-screen HDR + post */
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glViewport(0, 0, app->fb_w, app->fb_h);
     glDisable(GL_SCISSOR_TEST);
     glClearColor(UI_BG.r, UI_BG.g, UI_BG.b, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    renderer_draw(r, scene_model_list(&app->scene), MODEL_COUNT - 1);
+    renderer_composite(r); /* feature 10: tone-mapped scene into the 3D viewport */
 
     /* 3. interface on top */
     renderer_pass_begin(r, RENDER_PASS_UI);
@@ -919,7 +921,7 @@ int app_run(const AppOptions *opt)
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
-    glfwWindowHint(GLFW_SAMPLES, 4);
+    glfwWindowHint(GLFW_SAMPLES, 0); /* feature 10: the scene target is multisampled, not the window */
     if (opt->selftest_seconds > 0) glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
     app.window = glfwCreateWindow(opt->width, opt->height, "Automated Industrial Factory - C / OpenGL", NULL, NULL);
     if (!app.window) {

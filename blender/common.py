@@ -217,6 +217,101 @@ def generate_textures():
 
     tex["screen_a"] = save_texture("screen_scada_a", _scada_screen(1))
     tex["screen_b"] = save_texture("screen_scada_b", _scada_screen(2))
+    tex.update(generate_normal_maps())
+    return tex
+
+
+# --------------------------------------------------------------------------
+# Feature 10: tangent-space normal maps from procedural height fields
+# --------------------------------------------------------------------------
+
+# Height-to-slope gain per map: the tangent-space normal is (-k dh/du, -k dh/dv, 1)
+# with dh in height units per texel (central differences).
+NORMAL_GAIN_CONCRETE = 3.0
+NORMAL_GAIN_EPOXY = 1.6
+NORMAL_GAIN_BRUSHED = 0.35
+NORMAL_GAIN_CHECKER = 2.0
+NORMAL_GAIN_RUBBER = 1.5
+NORMAL_GAIN_CARDBOARD = 0.8
+CONCRETE_CRACK_HALF_WIDTH = 0.008  # band of the crack noise that becomes a groove
+CONCRETE_CRACK_DEPTH = 0.8
+CHECKER_LUGS_PER_TILE = 8          # diamond lugs along each side of a tile
+RUBBER_NUBS_PER_TILE = 8
+
+
+def normal_map(height, gain):
+    """Tangent-space normal map (h, w, 4) from a tileable height field, row 0 = top.
+
+    Central differences with wrap-around, so the map tiles like the height field.
+    Convention: +X = right (u), +Y = up the image (OpenGL), +Z = out of the surface;
+    stored as n * 0.5 + 0.5 in a linear (Non-Color) image.
+    """
+    dh_du = (np.roll(height, -1, axis=1) - np.roll(height, 1, axis=1)) * 0.5
+    dh_dup = (np.roll(height, 1, axis=0) - np.roll(height, -1, axis=0)) * 0.5  # row above minus row below
+    n = np.stack([-gain * dh_du, -gain * dh_dup, np.ones_like(height)], axis=-1)
+    n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    out = np.ones(height.shape + (4,))
+    out[:, :, :3] = n * 0.5 + 0.5
+    return out
+
+
+def _save_normal(name, height, gain):
+    img = save_texture(name, normal_map(height, gain))
+    img.colorspace_settings.name = "Non-Color"
+    return img
+
+
+def generate_normal_maps():
+    """Normal maps for floor, epoxy, metals, checker plate, rubber and cardboard."""
+    tex = {}
+
+    # Concrete floor (same 4 m tile as the albedo): fine grain, hairline cracks and
+    # the saw-cut joints along the tile edges.
+    n = 1024
+    grain = fbm(n, 128, 3, 21)
+    crack_field = fbm(n, 6, 4, 22)
+    cracks = np.clip(1.0 - np.abs(crack_field - 0.5) / CONCRETE_CRACK_HALF_WIDTH, 0.0, 1.0)
+    h = 0.6 * grain - CONCRETE_CRACK_DEPTH * cracks
+    h[:3, :] -= 1.0
+    h[:, :3] -= 1.0
+    tex["concrete_n"] = _save_normal("concrete_floor_normal", h, NORMAL_GAIN_CONCRETE)
+
+    # Epoxy coating: soft orange-peel ripple, 1 m tile.
+    n = 512
+    tex["epoxy_n"] = _save_normal("epoxy_orange_peel_normal", fbm(n, 48, 2, 23), NORMAL_GAIN_EPOXY)
+
+    # Brushed steel / aluminium: random scratches along one direction (matches the albedo).
+    rng = np.random.default_rng(24)
+    rows = np.repeat(rng.random(n)[:, None], n, axis=1)
+    tex["brushed_n"] = _save_normal("brushed_metal_normal", 0.7 * rows + 0.3 * fbm(n, 64, 2, 25),
+                                    NORMAL_GAIN_BRUSHED)
+
+    # Diamond checker plate: raised elongated lugs, alternating +-45 degrees.
+    n = 256
+    cell = n // CHECKER_LUGS_PER_TILE
+    yy, xx = np.mgrid[0:n, 0:n]
+    cx = (xx % cell) / cell * 2.0 - 1.0
+    cy = (yy % cell) / cell * 2.0 - 1.0
+    flip = np.where(((xx // cell) + (yy // cell)) % 2 == 0, 1.0, -1.0)
+    s = math.sqrt(0.5)
+    ax = (cx + flip * cy) * s
+    ay = (-flip * cx + cy) * s
+    d = np.sqrt((ax / 0.85) ** 2 + (ay / 0.22) ** 2)
+    lug = np.clip((1.0 - d) / 0.3, 0.0, 1.0)
+    tex["checker_n"] = _save_normal("checker_plate_normal", lug * lug * (3 - 2 * lug), NORMAL_GAIN_CHECKER)
+
+    # Rubber gripper pads: a grid of small domed nubs.
+    cell = n // RUBBER_NUBS_PER_TILE
+    rx = (xx % cell) / cell * 2.0 - 1.0
+    ry = (yy % cell) / cell * 2.0 - 1.0
+    nub = np.sqrt(np.clip(1.0 - (rx * rx + ry * ry) / 0.36, 0.0, 1.0))
+    tex["rubber_n"] = _save_normal("rubber_grip_normal", nub * cell * 0.15, NORMAL_GAIN_RUBBER)
+
+    # Corrugated cardboard: flutes under the liner (40 per tile, as in the albedo) and fibres.
+    n = 512
+    yy, xx = np.mgrid[0:n, 0:n]
+    h = 0.5 + 0.5 * np.sin(yy / n * 2 * math.pi * 40) + 0.4 * fbm(n, 24, 4, 26)
+    tex["cardboard_n"] = _save_normal("cardboard_normal", h, NORMAL_GAIN_CARDBOARD)
     return tex
 
 
@@ -265,7 +360,8 @@ def _scada_screen(seed):
 
 def material(name, color=(0.8, 0.8, 0.8), metallic=0.0, roughness=0.5, image=None,
              emission=None, emission_strength=1.0, alpha=1.0, uv_scale=1.0,
-             emissive_image=None, alpha_from_image=False, double_sided=None):
+             emissive_image=None, alpha_from_image=False, double_sided=None, normal_image=None,
+             normal_strength=1.0):
     if name in _MATERIALS:
         return _MATERIALS[name][0]
     mat = bpy.data.materials.new(name)
@@ -290,6 +386,14 @@ def material(name, color=(0.8, 0.8, 0.8), metallic=0.0, roughness=0.5, image=Non
     elif emission is not None:
         bsdf.inputs["Emission Color"].default_value = (*emission, 1.0)
         bsdf.inputs["Emission Strength"].default_value = emission_strength
+    if normal_image is not None:  # feature 10: exported as glTF normalTexture (scale = strength)
+        tn = nodes.new("ShaderNodeTexImage")
+        tn.image = normal_image
+        tn.image.colorspace_settings.name = "Non-Color"
+        nm = nodes.new("ShaderNodeNormalMap")
+        nm.inputs["Strength"].default_value = normal_strength
+        links.new(tn.outputs["Color"], nm.inputs["Color"])
+        links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
     if alpha < 1.0:
         bsdf.inputs["Alpha"].default_value = alpha
     if alpha < 1.0 or alpha_from_image:

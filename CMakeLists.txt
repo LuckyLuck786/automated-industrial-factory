@@ -49,6 +49,7 @@ add_library(factory_core STATIC
   src/simulation.c
   src/ssao_kernel.c
   src/workers.c
+  src/tangents.c # feature 10: tangent frames for normal mapping
 )
 target_include_directories(factory_core PUBLIC include)
 target_compile_options(factory_core PRIVATE ${FACTORY_WARNINGS})
@@ -60,7 +61,7 @@ endif()
 # Unit tests (CTest)
 # ---------------------------------------------------------------------------
 enable_testing()
-foreach(test_name matrix bezier collision kinematics production ssao workers)
+foreach(test_name matrix bezier collision kinematics production ssao workers tangents)
   add_executable(test_${test_name} tests/test_${test_name}.c)
   target_link_libraries(test_${test_name} PRIVATE factory_core)
   target_compile_options(test_${test_name} PRIVATE ${FACTORY_WARNINGS})
@@ -103,6 +104,7 @@ if(FACTORY_BUILD_APP)
     src/ui_orders.c
     src/renderer.c
     src/ssao.c
+    src/post.c # feature 10: HDR target, bloom, floor reflections, tone mapping
     src/lighting.c
     src/camera.c
     src/input.c
