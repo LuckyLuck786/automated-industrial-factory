@@ -1,0 +1,8 @@
+# Generated or vendored: keep out of the knowledge graph
+third_party/
+screenshots/
+assets/
+docs/media/
+build/
+graphify-out/
+.claude/

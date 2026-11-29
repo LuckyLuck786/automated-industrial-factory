@@ -10,3 +10,9 @@ __pycache__/
 # Local environment
 .env
 .DS_Store
+
+# Knowledge graph output (rebuild with /graphify)
+graphify-out/
+
+# Agent worktrees
+.claude/worktrees/
