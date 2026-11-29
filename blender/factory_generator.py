@@ -26,6 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from common import (PROJECT_ROOT, MeshBuilder, collection, generate_textures, make_empty,  # noqa: E402
                     make_object, material_records, reset_scene, rotate_mesh_x90, text_mesh)
+from asrs_generator import build_asrs  # noqa: E402
 from conveyor_generator import build_belt_conveyor, build_curve_conveyor, build_roller_conveyor  # noqa: E402
 from layout import (BELT_TOP, BELT_WIDTH, BUILDING_HEIGHT, BUILDING_X, BUILDING_Y, C1, C2, C3, C4,  # noqa: E402
                     CAP_FEEDER, CNC_FIXTURE, ASM_FIXTURE, COLUMN_X, CONTROL_ROOM, CURVE_CENTER,
@@ -706,6 +707,7 @@ def main():
     build_utilities(factory, M)
     build_conveyors(factory, M)
     build_markers(factory)
+    build_asrs(factory, machines, M, collection_markers(factory))
     build_machines(machines, M)
     for name, (pos, yaw) in ROBOTS.items():
         build_robot(name, pos, yaw, robots, M)

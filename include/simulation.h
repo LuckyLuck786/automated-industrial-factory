@@ -13,6 +13,7 @@
 
 #include <stdint.h>
 
+#include "asrs.h"
 #include "collision.h"
 #include "conveyor.h"
 #include "production.h"
@@ -107,6 +108,8 @@ typedef struct FactoryLayout {
     AABB obstacles[SIM_MAX_OBSTACLES];
     char obstacle_name[SIM_MAX_OBSTACLES][32];
     int obstacle_count;
+
+    AsrsLayout asrs; /* AS/RS high-bay store (present = false: none) */
 } FactoryLayout;
 
 typedef struct {
@@ -210,6 +213,8 @@ typedef struct Simulation {
     SimEvent events[SIM_EVENT_CAPACITY];
     int event_head, event_count;
     unsigned alarms;
+
+    Asrs asrs; /* high-bay store feeding raw bins (src/asrs.c) */
 } Simulation;
 
 SimSettings sim_default_settings(void);

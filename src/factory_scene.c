@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "transformations.h"
+#include "ui_asrs.h"
 
 static const char *MODEL_FILES[MODEL_COUNT] = {"factory.glb", "machines.glb", "robot.glb", "products.glb"};
 
@@ -186,6 +187,8 @@ bool scene_load(FactoryScene *s, const char *root)
     add_zone(s, "Finished Goods", -1, "Finished_", "Label_FinishedGoods");
     add_zone(s, "Control Room", -1, "ControlRoom_", "Label_ControlRoom");
     add_zone(s, "Maintenance", -1, "Maintenance_", "Label_Maintenance");
+    add_zone(s, ASRS_ZONE_NAME, -1, ASRS_ZONE_PREFIX, "Label_ASRS");
+    if (!asrs_scene_bind(s)) ok = false;
     return ok;
 }
 
@@ -286,6 +289,7 @@ bool scene_build_layout(const FactoryScene *s, FactoryLayout *L)
         }
     }
     L->has_link_boxes = true;
+    if (!asrs_scene_layout(s, &L->asrs)) ok = false;
 
     const Model *pm = &s->models[MODEL_PRODUCTS];
     L->product_size = mesh_size(pm, "Product_Machined");
@@ -368,6 +372,7 @@ void scene_apply(FactoryScene *s, const Simulation *sim, float time)
     MachineState overall = sim->run == SIM_ESTOP ? MACHINE_STOPPED : sim->run == SIM_RUNNING ? MACHINE_WORKING
                                                                                            : MACHINE_IDLE;
     set_lamp(s, s->control_lamp, overall, time);
+    asrs_scene_apply(s, sim, time);
 
     /* Conveyors: belts scroll their UVs, rollers spin by travel / radius. */
     Model *fm = &s->models[MODEL_FACTORY];

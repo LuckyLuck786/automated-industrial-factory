@@ -72,4 +72,6 @@ def build_materials(tex):
                                emission_strength=5.0)
     M["ring_light"] = material("M_RingLight", (0.9, 0.95, 1.0), 0.0, 0.3, emission=(0.85, 0.92, 1.0),
                                emission_strength=4.0)
+    # AS/RS (feature 3)
+    M["tote_blue"] = material("M_ToteBlue", (0.08, 0.26, 0.52), 0.0, 0.55)
     return M
