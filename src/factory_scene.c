@@ -186,6 +186,7 @@ bool scene_load(FactoryScene *s, const char *root)
     add_zone(s, "Finished Goods", -1, "Finished_", "Label_FinishedGoods");
     add_zone(s, "Control Room", -1, "ControlRoom_", "Label_ControlRoom");
     add_zone(s, "Maintenance", -1, "Maintenance_", "Label_Maintenance");
+    ok = worker_rig_bind(&s->worker_rig, &s->models[MODEL_MACHINES]) && ok;
     return ok;
 }
 
@@ -303,6 +304,7 @@ bool scene_build_layout(const FactoryScene *s, FactoryLayout *L)
             L->obstacle_count++;
         }
     }
+    if (ok) ok = worker_rig_build_layout(&s->worker_rig, &s->models[MODEL_FACTORY], &s->models[MODEL_MACHINES], L);
     printf("[scene] layout: %d obstacles, product %.2fx%.2fx%.2f m, carton %.2fx%.2fx%.2f m\n", L->obstacle_count,
            L->product_size.x, L->product_size.y, L->product_size.z, L->box_size.x, L->box_size.y, L->box_size.z);
     return ok;
@@ -381,6 +383,7 @@ void scene_apply(FactoryScene *s, const Simulation *sim, float time)
             n->local = mat4_multiply(n->rest_local, spin);
         }
     }
+    worker_rig_apply(&s->worker_rig, &s->models[MODEL_MACHINES], &sim->workers, time);
     for (int m = 0; m < MODEL_COUNT; ++m) model_update_world(&s->models[m]);
 }
 

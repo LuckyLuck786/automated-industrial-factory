@@ -10,6 +10,7 @@
 #include "bezier.h"
 #include "clipping.h"
 #include "transformations.h"
+#include "ui_workers.h"
 
 #define TOP_BAR 46.0f
 #define STATUS_BAR 26.0f
@@ -191,6 +192,7 @@ void screen_robot_lab_ui(Application *app)
         ik.converged ? "converged" : "searching", ik.iterations); y += 19;
     row(ui, x, y, w, "IK error", UI_TEXT, "%5.2f mm %6.4f rad", ik.position_error * 1000.0f, ik.rotation_error);
     y += 26;
+    y = ui_workers_robot_safety(app, app->lab_robot, x, y, w);
 
     if (app->lab_manual) {
         ui_text(ui, x, y, FONT_BOLD, UI_TEXT_DIM, "IK TARGET");
@@ -263,6 +265,7 @@ void screen_robot_lab_overlay(Application *app)
 {
     Renderer *rd = &app->renderer;
     Robot *r = lab_robot(app);
+    ui_workers_lab_overlay(app, app->lab_robot);
     for (int j = 0; j < KIN_DOF; ++j) renderer_axes(rd, r->frames[j], 0.22f, true);
     renderer_axes(rd, r->frames[KIN_DOF], 0.35f, true);
     for (int j = 0; j + 1 < KIN_DOF; ++j)

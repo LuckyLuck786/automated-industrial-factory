@@ -27,6 +27,7 @@
 
 #include "stb_image_write.h"
 #include "transformations.h"
+#include "ui_workers.h"
 
 #define TOP_BAR 46.0f
 #define STATUS_BAR 26.0f
@@ -352,6 +353,7 @@ void screen_overview_ui(Application *app)
 
     if (app->selected_zone >= 0)
         zone_info_panel(app, ui_rect_make(ui->width - 312, TOP_BAR + 12, 300, 250), app->selected_zone);
+    ui_workers_panel(app, ui_rect_make(12, p.y + p.h + 10, 300, 214));
 }
 
 /* ------------------------------------------------------------------ */
