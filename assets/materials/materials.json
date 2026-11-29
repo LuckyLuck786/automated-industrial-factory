@@ -792,6 +792,20 @@
   "uv_tile_m": 1.0
  },
  {
+  "name": "M_ToteBlue",
+  "base_color": [
+   0.07999999821186066,
+   0.25999999046325684,
+   0.5199999809265137
+  ],
+  "metallic": 0.0,
+  "roughness": 0.550000011920929,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
   "name": "M_WallCladding",
   "base_color": [
    1.0,
