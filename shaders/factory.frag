@@ -78,8 +78,9 @@ void main()
     if (!gl_FrontFacing) n = -n;
     // feature 10: normal mapping. TBN from the interpolated tangent, re-orthogonalised
     // against n (Gram-Schmidt); b = w (n x t). The map's xy is scaled by the strength.
-    if (u_has_normal_tex == 1) {
-        vec3 t = normalize(v_tangent.xyz - n * dot(n, v_tangent.xyz));
+    vec3 t_ortho = v_tangent.xyz - n * dot(n, v_tangent.xyz);
+    if (u_has_normal_tex == 1 && dot(t_ortho, t_ortho) > 1e-10) {
+        vec3 t = normalize(t_ortho);
         vec3 b = cross(n, t) * v_tangent.w;
         vec3 m = texture(u_normal_tex, v_uv).xyz * 2.0 - 1.0;
         m.xy *= u_normal_scale;

@@ -92,5 +92,7 @@ void main()
     float cos_theta = clamp(dot(-v, n), 0.0, 1.0);
     float fresnel = u_f0 + (1.0 - u_f0) * pow(1.0 - cos_theta, 5.0);
     float w = min(u_strength * fresnel, u_max_weight) * fade;
-    frag_color = vec4(texture(u_color, uv).rgb * w, 1.0);
+    vec3 c = texture(u_color, uv).rgb * w;
+    if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0); // never spread a bad texel through the blur
+    frag_color = vec4(c, 1.0);
 }

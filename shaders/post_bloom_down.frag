@@ -39,6 +39,8 @@ void main()
     float wsum = 0.0;
     for (int n = 0; n < 5; ++n) {
         vec3 s = q[n];
+        // A NaN or Inf texel would otherwise spread over a whole bloom block.
+        if (any(isnan(s)) || any(isinf(s))) s = vec3(0.0);
         float wn = w[n];
         if (u_prefilter == 1) {
             s = bright_pass(s);
