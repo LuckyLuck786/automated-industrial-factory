@@ -133,9 +133,9 @@ with the step limited to 0.15 rad and joint limits enforced. Trajectories are ge
 
 1. **Loading**: cgltf parses each GLB; positions, normals and texture coordinates are read; textures are decoded by stb_image and uploaded as sRGB with mipmaps; node matrices are rebuilt with our own T R S code.
 2. **Batching**: static nodes are transformed to world space and merged per material (factory: 640 nodes into 52 draws).
-3. **Shadow pass**: depth from an orthographic light camera fitted to the hall into a 4096 x 4096 depth texture.
+3. **Shadow pass**: depth from an orthographic light camera fitted to the hall into a 4096 x 4096 16-bit depth texture. The light and the static batches never move, so their depth is drawn once into a cache; each frame copies the cache and adds only the moving casters. The pass runs before the window is cleared so the window's render pass is never split.
 4. **Sky**: gradient from the reconstructed view ray.
-5. **Opaque pass**: vertex shader computes $P V M p$, world position, normal (inverse-transpose) and shadow coordinates; fragment shader evaluates Blinn-Phong for the key light and eight point lights, hemispherical ambient, emissive terms, fog, ACES tone mapping and gamma. Depth testing with GL_LESS removes hidden surfaces; back-face culling removes the outer faces of walls for the cutaway.
+5. **Opaque pass**: vertex shader computes $P V M p$, world position, normal (inverse-transpose) and shadow coordinates; fragment shader evaluates Blinn-Phong for the key light and eight point lights (lamps out of range or behind the surface are skipped), hemispherical ambient, emissive terms, fog, ACES tone mapping and gamma. Depth testing with GL_LESS removes hidden surfaces; back-face culling removes the outer faces of walls for the cutaway. Opaque materials use a shader variant without `discard`; alpha-tested materials (mesh fences) use a second variant compiled with `ALPHA_TEST`.
 6. **Transparent pass**: glass and covers, blended, depth writes off.
 7. **Effects**: additive inspection light sheet.
 8. **Overlays**: joint frames, OBBs, Bezier paths and flow arrows as lines.
@@ -203,7 +203,14 @@ Results of a 900-second run (both the unit test fixture and `--selftest` with th
 | IK failures | 0 |
 | Conservation (released = completed + rejected + in process) | holds |
 
-Rendering on an Apple M2 at 2880 x 1552 pixels: about 620,000 triangles and 960 draw calls per frame (colour pass plus shadow pass, with shared rack and pallet meshes expanded by batching), 38 to 78 frames per second depending on the screen.
+Rendering on an Apple M2 at 2880 x 1552 pixels with 4x MSAA, measured with `factory --bench` (five fixed views, vsync off, median of three runs):
+
+| Version | Frame time | Frame rate | GPU time | Triangles per frame |
+|---|---|---|---|---|
+| Before optimisation | 17.65 ms | 57 fps | 14.7 ms | 613,000 |
+| After optimisation | 13.43 ms | 74 fps | 8.4 ms | 334,000 |
+
+The five changes, each measured on its own: cached static shadow casters (triangles per frame almost halved), the lamp loop skipping lamps that cannot contribute, a 16-bit shadow map, a `discard`-free shader for opaque materials (tile-based GPUs can then skip hidden fragments), and drawing the shadow map before the window is cleared (switching render targets mid-frame made the GPU store and reload the 4x multisampled colour and depth buffers). Output is unchanged. Turning MSAA off would give about 104 fps (9.6 ms) at the cost of jagged edges.
 
 ## 19. Limitations
 

@@ -43,9 +43,18 @@ ctest --test-dir build --output-on-failure
 | `--screen N` | start on screen 1 to 6 |
 | `--screenshots` | capture all screens to `screenshots/`, then exit (use to check UI changes visually) |
 | `--frames N` | exit after N frames (smoke test) |
+| `--bench` | frame rate and GPU ms per pass for 5 fixed views, vsync off |
 | `--size WxH` | window size in points |
 | `--record FILE.mp4 --record-seconds N` | render the cinematic tour via ffmpeg |
 | `--root DIR` | asset root; default search: exe dir, `.`, then the source tree |
+
+## Performance
+
+- Measure before optimising: `./build/factory --bench`. Single runs vary 10-20% on this Mac; compare A/B over 3 alternating runs and use medians.
+- Last known good (M2, 2880x1552, 4x MSAA): mean frame 13.4 ms (74 fps), GPU 8.4 ms, about 900 draws and 334k triangles per frame. Before optimisation: 17.7 ms, GPU 14.7 ms.
+- The frame is GPU-bound: the CPU mostly waits in the Metal driver for the GPU.
+- Keep the shadow pass (`renderer_draw_shadows`) before the window clear and nothing switching framebuffers until the UI is drawn; a split render pass costs about 2 ms.
+- MSAA 4x costs about 4 ms per frame; it stays on for edge quality.
 
 ## Regenerate 3D assets
 
@@ -87,4 +96,4 @@ When behaviour or numbers change, update `README.md`, `docs/project_report.md`, 
 
 ## Git
 
-The project sits inside the git repository rooted at the home folder (`/Users/shaikluqman`). Nothing is committed yet. Never commit or push unless asked.
+Own repository, remote `origin` = github.com/LuckyLuck786/automated-industrial-factory (private), branch `main`. It is nested inside the git repository rooted at the home folder; always run git from this folder. Commits are authored by LuckyLuck786 with no Claude attribution, conventional commit style. Never commit or push unless asked.

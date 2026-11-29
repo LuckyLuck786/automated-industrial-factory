@@ -112,6 +112,7 @@ typedef struct {
     bool screenshots;
     long frames;
     float selftest_seconds;
+    bool bench;               /* fixed-view frame rate and GPU cost benchmark */
     const char *record_path;  /* encode the cinematic tour to this MP4 via ffmpeg */
     float record_seconds;
     int width, height;

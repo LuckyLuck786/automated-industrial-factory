@@ -18,8 +18,7 @@ uniform sampler2D u_base_tex;
 uniform int u_has_emissive_tex;
 uniform sampler2D u_emissive_tex;
 uniform vec4 u_tint;
-uniform int u_alpha_mode;      // 0 opaque, 1 mask, 2 blend
-uniform float u_alpha_cutoff;
+uniform float u_alpha_cutoff;  // ALPHA_TEST variant: discard below this (0 = never)
 
 uniform vec3 u_camera_pos;
 uniform vec3 u_sun_dir;        // direction the light travels
@@ -69,7 +68,11 @@ void main()
 {
     vec4 base = u_base_color * u_tint;
     if (u_has_base_tex == 1) base *= texture(u_base_tex, v_uv);
-    if (u_alpha_mode == 1 && base.a < u_alpha_cutoff) discard;
+#ifdef ALPHA_TEST
+    // Only alpha-tested materials use this variant: a shader that can discard
+    // stops tile-based GPUs from skipping hidden fragments.
+    if (base.a < u_alpha_cutoff) discard;
+#endif
 
     vec3 n = normalize(v_normal);
     if (!gl_FrontFacing) n = -n;
@@ -113,18 +116,22 @@ void main()
         color += specular_color * u_sun_color * spec_norm * pow(max(dot(n, h), 0.0), shininess) * ndl * sh;
     }
 
-    // High-bay lamps: smooth windowed distance falloff.
+    // High-bay lamps: smooth windowed distance falloff, (1 - (d/range)^2)^2.
+    // A lamp out of range or behind the surface adds nothing, so it is skipped.
     for (int i = 0; i < u_point_count; ++i) {
         vec3 d = u_point_pos[i] - v_world;
-        float dist = length(d);
-        vec3 pl = d / max(dist, 1e-4);
-        float att = clamp(1.0 - pow(dist / u_point_range[i], 2.0), 0.0, 1.0);
-        att *= att;
-        float nl = max(dot(n, pl), 0.0);
-        if (u_enable_diffuse == 1) color += diffuse_color * u_point_color[i] * nl * att;
-        if (u_enable_specular == 1 && nl > 0.0) {
+        float dist2 = dot(d, d);
+        float range2 = u_point_range[i] * u_point_range[i];
+        if (dist2 >= range2) continue;
+        vec3 pl = d * inversesqrt(max(dist2, 1e-8));
+        float nl = dot(n, pl);
+        if (nl <= 0.0) continue;
+        float att = 1.0 - dist2 / range2;
+        vec3 radiance = u_point_color[i] * (nl * att * att);
+        if (u_enable_diffuse == 1) color += diffuse_color * radiance;
+        if (u_enable_specular == 1) {
             vec3 h = normalize(pl + v);
-            color += specular_color * u_point_color[i] * spec_norm * pow(max(dot(n, h), 0.0), shininess) * nl * att;
+            color += specular_color * radiance * spec_norm * pow(max(dot(n, h), 0.0), shininess);
         }
     }
 

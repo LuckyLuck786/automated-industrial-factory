@@ -64,16 +64,16 @@ The simulation core (`factory_core` library) does not include any OpenGL header.
 3. **Scene binding**: `scene_apply()` copies joint angles and machine positions into node local matrices and recomputes all world matrices parent-first.
 4. **Interface build**: the active screen creates its panels. Widgets register their rectangles, so a click on a panel never reaches the camera. The dashboard sets the 3D viewport to its live-view panel.
 5. **Camera**: mouse orbit, pan and zoom when the pointer is not over a panel; camera flights advance.
-6. **3D rendering** into the viewport (see below), then the interface on top.
+6. **3D rendering**: the shadow map first, then the window is cleared and the factory is drawn into the viewport (see below), then the interface on top. Nothing may switch framebuffers between the clear and the interface: that would split the window's render pass and make the GPU store and reload its multisampled buffers.
 
 ## Render passes
 
 | Pass | Shader | State |
 |---|---|---|
-| Shadow | `shadow.vert/frag` | 4096 x 4096 depth texture, orthographic light camera fitted to the hall, polygon offset, culling off |
+| Shadow | `shadow.vert/frag` | 4096 x 4096 16-bit depth texture, orthographic light camera fitted to the hall, polygon offset, culling off; static casters drawn once into a cache that is copied in each frame, then the moving casters |
 | Sky | `sky.vert/frag` | full-screen triangle, depth test off |
-| Opaque | `factory.vert/frag` | depth test `GL_LESS`, depth write on, back-face culling for single-sided materials |
-| Transparent | `factory.vert/frag` | blending, depth write off: glass, skylights, inspection covers |
+| Opaque | `factory.vert/frag` | depth test `GL_LESS`, depth write on, back-face culling for single-sided materials; opaque materials use a variant with no `discard`, alpha-tested ones the `ALPHA_TEST` variant |
+| Transparent | `factory.vert/frag` (`ALPHA_TEST` variant) | blending, depth write off: glass, skylights, inspection covers |
 | Effects | `inspection.vert/frag` | additive blending: the inspection light sheet |
 | Lines | `lines.vert/frag` | depth-tested lines, then always-on-top lines (joint frames, OBBs, paths) |
 | Interface | `ui.vert/frag` | orthographic projection in framebuffer pixels, alpha blending |

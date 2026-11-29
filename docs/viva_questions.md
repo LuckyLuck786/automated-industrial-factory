@@ -161,3 +161,6 @@ Everything freezes in place, all stations report STOPPED, and Resume is refused 
 
 **48. How is correctness tested?**
 Five test programs with 527 checks: matrices, Bezier, collision and clipping, kinematics, production (including a 900-second run that must complete parts with zero collisions and zero IK failures). `--selftest` repeats the run with the real exported layout.
+
+**49. How did you make the program faster, and how do you know it worked?**
+Measure first: `factory --bench` renders five fixed views with fixed content and prints the frame rate and the GPU time of each pass (timer queries). A CPU sample showed the CPU mostly waiting for the GPU, so the work went into GPU cost: the static part of the shadow map is drawn once and copied each frame, lamps that cannot reach a fragment are skipped, the shadow map uses 16-bit depth, opaque materials use a shader without `discard` so the tile-based GPU can skip hidden fragments, and the shadow map is drawn before the window is cleared so the window's multisampled buffers are not stored and reloaded mid-frame. Each change was compared A/B over three runs; together frame time fell from 17.7 ms to 13.4 ms (57 to 74 fps) with identical output.

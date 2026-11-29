@@ -6,6 +6,7 @@
  *   factory --screenshots       capture every screen to screenshots/ and exit
  *   factory --selftest 600      run 600 simulated seconds headless and report
  *   factory --frames 300        exit after 300 frames (smoke test)
+ *   factory --bench             print the delivered frame rate and GPU cost of fixed views
  *   factory --record demo.mp4   render the cinematic tour to an MP4 (needs ffmpeg on PATH)
  *   factory --root DIR          project directory containing shaders/ and blender/exports/
  */
@@ -36,7 +37,7 @@ static int is_root(const char *dir)
 
 static void usage(void)
 {
-    printf("usage: factory [--root DIR] [--screen 1-6] [--screenshots] [--selftest SECONDS] [--frames N]\n"
+    printf("usage: factory [--root DIR] [--screen 1-6] [--screenshots] [--selftest SECONDS] [--frames N] [--bench]\n"
            "               [--size WIDTHxHEIGHT] [--record FILE.mp4] [--record-seconds N]\n");
 }
 
@@ -56,6 +57,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--screenshots")) opt.screenshots = true;
         else if (!strcmp(a, "--selftest") && has_value) opt.selftest_seconds = (float)atof(argv[++i]);
         else if (!strcmp(a, "--frames") && has_value) opt.frames = atol(argv[++i]);
+        else if (!strcmp(a, "--bench")) opt.bench = true;
         else if (!strcmp(a, "--record") && has_value) opt.record_path = argv[++i];
         else if (!strcmp(a, "--record-seconds") && has_value) opt.record_seconds = (float)atof(argv[++i]);
         else if (!strcmp(a, "--size") && has_value) {

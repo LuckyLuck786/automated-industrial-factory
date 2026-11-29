@@ -221,7 +221,7 @@ $$
 - Key light: directional, through the skylights, shadowed.
 - Point lights: the 8 lamps nearest the camera target, windowed falloff $\left(1 - (d/R)^2\right)^2$.
 - Materials: base colour and texture, metallic (moves colour from diffuse to specular), roughness (mapped to the exponent $n = 2/r^4 - 2$), emissive (lamps, screens, beacons).
-- Shadow mapping: depth from an orthographic light camera into a 4096 x 4096 texture; a fragment is lit when its light-space depth (minus a slope-scaled bias) is not greater than the stored depth; 3 x 3 percentage-closer filtering softens the edges.
+- Shadow mapping: depth from an orthographic light camera into a 4096 x 4096 16-bit texture (static casters cached, moving casters added each frame); a fragment is lit when its light-space depth (minus a slope-scaled bias) is not greater than the stored depth; 3 x 3 percentage-closer filtering softens the edges.
 - Output: ACES tone mapping and gamma 2.2. Textures are sampled as sRGB, so lighting happens in linear space.
 
 Each term can be switched off on the Depth/Light page to show its contribution.

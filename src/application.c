@@ -722,10 +722,6 @@ static void frame(Application *app, float dt)
     camera_update(&app->camera, dt, v.w / v.h);
     int vx = (int)(v.x * app->scale), vw = (int)(v.w * app->scale), vh = (int)(v.h * app->scale);
     int vy = app->fb_h - (int)((v.y + v.h) * app->scale);
-    glViewport(0, 0, app->fb_w, app->fb_h);
-    glDisable(GL_SCISSOR_TEST);
-    glClearColor(UI_BG.r, UI_BG.g, UI_BG.b, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     Renderer *r = &app->renderer;
     renderer_begin(r, &app->camera, vx, vy, vw, vh, (float)app->wall_time);
     int highlight = (app->screen == SCREEN_PRODUCTION && app->follow_product) ? app->follow_index : -1;
@@ -735,10 +731,17 @@ static void frame(Application *app, float dt)
     if (app->show_debug) draw_debug(app);
     if (app->screen == SCREEN_ROBOT_LAB) screen_robot_lab_overlay(app);
     if (app->screen == SCREEN_ALGORITHMS) screen_algorithms_overlay(app);
+    renderer_draw_shadows(r, scene_model_list(&app->scene), MODEL_COUNT - 1);
+    glViewport(0, 0, app->fb_w, app->fb_h);
+    glDisable(GL_SCISSOR_TEST);
+    glClearColor(UI_BG.r, UI_BG.g, UI_BG.b, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     renderer_draw(r, scene_model_list(&app->scene), MODEL_COUNT - 1);
 
     /* 3. interface on top */
+    renderer_pass_begin(r, RENDER_PASS_UI);
     ui_end(ui, app->fb_w, app->fb_h);
+    renderer_pass_end(r);
     if (app->screenshot_requested) {
         char name[64];
         snprintf(name, sizeof(name), "screenshot_%ld", app->frame);
@@ -811,6 +814,84 @@ static int selftest(Application *app, float seconds)
     return pass ? 0 : 1;
 }
 
+/*
+ * --bench: visit fixed views with fixed content (constant time step), vsync off
+ * so the display refresh does not cap the result. "fps" is frames rendered per
+ * second of wall time. "gpu ms" is the GPU cost of one frame from timer queries
+ * on separate profiled frames (the queries split GPU work, so they are kept out
+ * of the frame-rate measurement).
+ */
+#define BENCH_WARMUP_FRAMES 60
+#define BENCH_THROUGHPUT_FRAMES 300
+#define BENCH_PROFILE_FRAMES 60
+#define BENCH_DT (1.0f / 60.0f)
+
+static double bench_frames(Application *app, int frames, double gpu_ms[RENDER_PASS_COUNT])
+{
+    Renderer *r = &app->renderer;
+    r->profile = gpu_ms != NULL;
+    if (gpu_ms) memset(gpu_ms, 0, sizeof(double) * RENDER_PASS_COUNT);
+    double start = glfwGetTime();
+    for (int f = 0; f < frames && !glfwWindowShouldClose(app->window); ++f) {
+        input_begin_frame(&app->input);
+        glfwPollEvents();
+        app->wall_time += BENCH_DT;
+        frame(app, BENCH_DT);
+        glfwSwapBuffers(app->window);
+        app->frame++;
+        if (gpu_ms) {
+            double pass[RENDER_PASS_COUNT];
+            renderer_pass_times_ms(r, pass);
+            for (int i = 0; i < RENDER_PASS_COUNT; ++i) gpu_ms[i] += pass[i] / frames;
+        }
+    }
+    glFinish();
+    r->profile = false;
+    return glfwGetTime() - start;
+}
+
+static int bench(Application *app)
+{
+    static const struct {
+        Screen screen;
+        int zone_station;
+        const char *name;
+    } views[] = {
+        {SCREEN_OVERVIEW, -1, "overview"},
+        {SCREEN_PRODUCTION, STATION_CNC, "production_cnc"},
+        {SCREEN_ROBOT_LAB, -1, "robot_lab"},
+        {SCREEN_DASHBOARD, -1, "dashboard"},
+        {SCREEN_CINEMATIC, -1, "cinematic"},
+    };
+    static const char *pass_name[RENDER_PASS_COUNT] = {"shadow", "opaque", "blend", "ui"};
+    const int view_count = (int)(sizeof(views) / sizeof(views[0]));
+    printf("[bench] framebuffer %dx%d, vsync off, %d frames per view (GPU ms from %d profiled frames)\n",
+           app->fb_w, app->fb_h, BENCH_THROUGHPUT_FRAMES, BENCH_PROFILE_FRAMES);
+    printf("[bench] %-15s %6s %9s %9s", "view", "fps", "frame ms", "gpu ms");
+    for (int i = 0; i < RENDER_PASS_COUNT; ++i) printf(" %7s", pass_name[i]);
+    printf(" %6s %7s\n", "draws", "ktris");
+    double total_ms = 0.0, total_gpu = 0.0;
+    for (int v = 0; v < view_count; ++v) {
+        if (views[v].zone_station >= 0) app->prod_zone = scene_zone_for_station(&app->scene, views[v].zone_station);
+        app_set_screen(app, views[v].screen);
+        if (views[v].screen == SCREEN_CINEMATIC) { app->shot = 2; app->shot_time = 3.0f; }
+        bench_frames(app, BENCH_WARMUP_FRAMES, NULL);
+        double gpu[RENDER_PASS_COUNT], gpu_sum = 0.0;
+        bench_frames(app, BENCH_PROFILE_FRAMES, gpu);
+        for (int i = 0; i < RENDER_PASS_COUNT; ++i) gpu_sum += gpu[i];
+        double ms = bench_frames(app, BENCH_THROUGHPUT_FRAMES, NULL) * 1000.0 / BENCH_THROUGHPUT_FRAMES;
+        if (glfwWindowShouldClose(app->window)) return 1;
+        printf("[bench] %-15s %6.1f %9.2f %9.2f", views[v].name, 1000.0 / ms, ms, gpu_sum);
+        for (int i = 0; i < RENDER_PASS_COUNT; ++i) printf(" %7.2f", gpu[i]);
+        printf(" %6d %7.0f\n", app->renderer.draw_calls, app->renderer.triangles / 1000.0);
+        total_ms += ms;
+        total_gpu += gpu_sum;
+    }
+    printf("[bench] mean frame %.2f ms (%.1f fps), mean GPU %.2f ms\n", total_ms / view_count,
+           1000.0 * view_count / total_ms, total_gpu / view_count);
+    return 0;
+}
+
 int app_run(const AppOptions *opt)
 {
     static Application app; /* large: keep it off the stack */
@@ -844,7 +925,7 @@ int app_run(const AppOptions *opt)
         return 1;
     }
     glfwMakeContextCurrent(app.window);
-    glfwSwapInterval(1);
+    glfwSwapInterval(opt->bench ? 0 : 1);
     if (!gladLoadGL((GLADloadfunc)glfwGetProcAddress)) {
         fprintf(stderr, "[app] could not load OpenGL functions\n");
         return 1;
@@ -881,14 +962,18 @@ int app_run(const AppOptions *opt)
         goto done;
     }
     sim_command(&app.sim, SIM_CMD_START);
-    if (opt->screenshots) {
-        /* Pre-run the line so the screenshots show a busy factory. */
+    if (opt->screenshots || opt->bench) {
+        /* Pre-run the line so the screenshots and the benchmark show a busy factory. */
         for (int i = 0; i < (int)(300.0f / SIM_DT); ++i) sim_step(&app.sim, SIM_DT);
     }
     camera_init(&app.camera);
     camera_set_orbit(&app.camera, overview_pose(&app));
     app.screen = SCREEN_OVERVIEW;
     if (opt->screen > 0 && opt->screen <= SCREEN_COUNT) app_set_screen(&app, (Screen)(opt->screen - 1));
+    if (opt->bench) {
+        status = bench(&app);
+        goto done;
+    }
 
     if (opt->record_path) {
         for (int i = 0; i < (int)(300.0f / SIM_DT); ++i) sim_step(&app.sim, SIM_DT);

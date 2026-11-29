@@ -5,7 +5,8 @@
  * OpenGL 3.3 core renderer.
  *
  * Frame structure:
- *   1. shadow pass   - depth from the key light into a 4096^2 shadow map
+ *   1. shadow pass   - depth from the key light into a 4096^2 shadow map; the static
+ *                      casters are drawn once into a cache that is copied in each frame
  *   2. sky           - full-screen gradient behind everything
  *   3. opaque pass   - static batches, animated nodes, product instances
  *                      (depth test + depth write: Z-buffer hidden-surface removal)
@@ -47,25 +48,37 @@ typedef struct {
     float color[4];
 } LineVertex;
 
+/* GPU timer-query sections, used only by the --bench profiler. */
+typedef enum { RENDER_PASS_SHADOW, RENDER_PASS_OPAQUE, RENDER_PASS_BLEND, RENDER_PASS_UI, RENDER_PASS_COUNT } RenderPass;
+
 typedef struct {
     Vec3 corners[4]; /* emitter edge first (uv.y = 0), then the far edge */
     Vec3 color;
     float intensity;
 } Beam;
 
+/* Main shader variants. The opaque one contains no discard, so tile-based GPUs
+ * can skip shading fragments that end up hidden; alpha-tested and blended
+ * materials use the variant compiled with ALPHA_TEST. */
+typedef enum { FACTORY_OPAQUE, FACTORY_ALPHA_TEST, FACTORY_VARIANT_COUNT } FactoryVariant;
+
 typedef struct {
     int model, normal, view, projection, light_vp, uv_offset;
     int base_color, metallic, roughness, emissive, has_base_tex, base_tex, has_emissive_tex, emissive_tex;
-    int tint, alpha_mode, alpha_cutoff, camera_pos, sun_dir, sun_color, sky_ambient, ground_ambient;
+    int tint, alpha_cutoff, camera_pos, sun_dir, sun_color, sky_ambient, ground_ambient;
     int point_count, point_pos, point_color, point_range;
     int shadow_map, shadows, shadow_texel, fog_color, fog_density;
     int enable_ambient, enable_diffuse, enable_specular, debug_view, znear, zfar;
 } FactoryUniforms;
 
 typedef struct Renderer {
-    unsigned prog_factory, prog_shadow, prog_lines, prog_sky, prog_beam;
-    FactoryUniforms u;
+    unsigned prog_factory[FACTORY_VARIANT_COUNT], prog_shadow, prog_lines, prog_sky, prog_beam;
+    FactoryUniforms u[FACTORY_VARIANT_COUNT];
+    FactoryVariant variant; /* program currently in use */
     unsigned shadow_fbo, shadow_tex;
+    unsigned shadow_static_fbo, shadow_static_tex; /* static casters only, drawn once */
+    Mat4 shadow_static_light_vp;                   /* light the cache was drawn with */
+    bool shadow_static_valid;
     int shadow_size;
     unsigned empty_vao;
     unsigned line_vao, line_vbo;
@@ -85,6 +98,9 @@ typedef struct Renderer {
     float znear, zfar, time;
     int vp_x, vp_y, vp_w, vp_h;
     int draw_calls, triangles;
+
+    bool profile; /* time each RenderPass on the GPU (--bench) */
+    unsigned pass_query[RENDER_PASS_COUNT];
 } Renderer;
 
 bool renderer_init(Renderer *r, const char *root_dir);
@@ -98,7 +114,17 @@ void renderer_obb(Renderer *r, const OBB *box, Vec4 color, bool on_top);
 void renderer_aabb(Renderer *r, AABB box, Vec4 color, bool on_top);
 void renderer_axes(Renderer *r, Mat4 frame, float size, bool on_top);
 void renderer_beam(Renderer *r, const Vec3 corners[4], Vec3 color, float intensity);
+/* Draw order per frame: renderer_draw_shadows() before anything touches the window's
+ * framebuffer, then clear it, renderer_draw() and the interface. Switching to the
+ * shadow target in between would split the window's render pass and make the GPU
+ * store and reload the whole multisampled colour and depth buffers. */
+void renderer_draw_shadows(Renderer *r, Model *const *models, int model_count);
 void renderer_draw(Renderer *r, Model *const *models, int model_count);
+
+/* GPU profiling: no-ops unless r->profile. Results block until the GPU is done. */
+void renderer_pass_begin(Renderer *r, RenderPass pass);
+void renderer_pass_end(Renderer *r);
+void renderer_pass_times_ms(Renderer *r, double ms[RENDER_PASS_COUNT]);
 
 /* Shared shader helper (also used by the UI). */
 unsigned renderer_load_program(const char *root_dir, const char *vert_name, const char *frag_name);

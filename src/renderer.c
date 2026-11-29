@@ -49,12 +49,30 @@ static unsigned compile_shader(GLenum type, const char *src, const char *name)
     return s;
 }
 
-unsigned renderer_load_program(const char *root, const char *vert_name, const char *frag_name)
+/* Insert `defines` after the #version line of a shader source (takes ownership of src). */
+static char *with_defines(char *src, const char *defines)
+{
+    if (!src || !defines) return src;
+    const char *eol = strchr(src, '\n');
+    size_t head = eol ? (size_t)(eol - src) + 1 : strlen(src);
+    size_t n = strlen(src) + strlen(defines) + 2;
+    char *out = malloc(n);
+    if (out) {
+        memcpy(out, src, head);
+        snprintf(out + head, n - head, "%s\n%s", defines, src + head);
+    }
+    free(src);
+    return out;
+}
+
+/* `defines` (may be NULL) is inserted into the fragment shader, e.g. "#define ALPHA_TEST". */
+static unsigned load_program_defines(const char *root, const char *vert_name, const char *frag_name,
+                                     const char *defines)
 {
     char vpath[1024], fpath[1024];
     snprintf(vpath, sizeof(vpath), "%s/shaders/%s", root, vert_name);
     snprintf(fpath, sizeof(fpath), "%s/shaders/%s", root, frag_name);
-    char *vs = read_text_file(vpath), *fs = read_text_file(fpath);
+    char *vs = read_text_file(vpath), *fs = with_defines(read_text_file(fpath), defines);
     unsigned prog = 0;
     if (vs && fs) {
         unsigned v = compile_shader(GL_VERTEX_SHADER, vs, vert_name);
@@ -82,17 +100,22 @@ unsigned renderer_load_program(const char *root, const char *vert_name, const ch
     return prog;
 }
 
-static void cache_uniforms(Renderer *r)
+unsigned renderer_load_program(const char *root, const char *vert_name, const char *frag_name)
 {
-    unsigned p = r->prog_factory;
-    FactoryUniforms *u = &r->u;
+    return load_program_defines(root, vert_name, frag_name, NULL);
+}
+
+static void cache_uniforms(Renderer *r, FactoryVariant variant)
+{
+    unsigned p = r->prog_factory[variant];
+    FactoryUniforms *u = &r->u[variant];
 #define LOC(field, name) u->field = glGetUniformLocation(p, name)
     LOC(model, "u_model"); LOC(normal, "u_normal_matrix"); LOC(view, "u_view"); LOC(projection, "u_projection");
     LOC(light_vp, "u_light_view_projection"); LOC(uv_offset, "u_uv_offset");
     LOC(base_color, "u_base_color"); LOC(metallic, "u_metallic"); LOC(roughness, "u_roughness");
     LOC(emissive, "u_emissive"); LOC(has_base_tex, "u_has_base_tex"); LOC(base_tex, "u_base_tex");
     LOC(has_emissive_tex, "u_has_emissive_tex"); LOC(emissive_tex, "u_emissive_tex"); LOC(tint, "u_tint");
-    LOC(alpha_mode, "u_alpha_mode"); LOC(alpha_cutoff, "u_alpha_cutoff"); LOC(camera_pos, "u_camera_pos");
+    LOC(alpha_cutoff, "u_alpha_cutoff"); LOC(camera_pos, "u_camera_pos");
     LOC(sun_dir, "u_sun_dir"); LOC(sun_color, "u_sun_color"); LOC(sky_ambient, "u_sky_ambient");
     LOC(ground_ambient, "u_ground_ambient"); LOC(point_count, "u_point_count"); LOC(point_pos, "u_point_pos");
     LOC(point_color, "u_point_color"); LOC(point_range, "u_point_range"); LOC(shadow_map, "u_shadow_map");
@@ -103,42 +126,51 @@ static void cache_uniforms(Renderer *r)
 #undef LOC
 }
 
-bool renderer_init(Renderer *r, const char *root)
+static bool create_shadow_target(int size, unsigned *tex, unsigned *fbo)
 {
-    memset(r, 0, sizeof(*r));
-    r->prog_factory = renderer_load_program(root, "factory.vert", "factory.frag");
-    r->prog_shadow = renderer_load_program(root, "shadow.vert", "shadow.frag");
-    r->prog_lines = renderer_load_program(root, "lines.vert", "lines.frag");
-    r->prog_sky = renderer_load_program(root, "sky.vert", "sky.frag");
-    r->prog_beam = renderer_load_program(root, "inspection.vert", "inspection.frag");
-    if (!r->prog_factory || !r->prog_shadow || !r->prog_lines || !r->prog_sky || !r->prog_beam) {
-        fprintf(stderr, "[renderer] shader setup failed\n");
-        return false;
-    }
-    cache_uniforms(r);
-
-    /* Shadow map: depth texture with hardware depth comparison (sampler2DShadow). */
-    r->shadow_size = SHADOW_MAP_SIZE;
-    glGenTextures(1, &r->shadow_tex);
-    glBindTexture(GL_TEXTURE_2D, r->shadow_tex);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, r->shadow_size, r->shadow_size, 0, GL_DEPTH_COMPONENT,
-                 GL_FLOAT, NULL);
+    glGenTextures(1, tex);
+    glBindTexture(GL_TEXTURE_2D, *tex);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT16, size, size, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_SHORT, NULL);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
-    glGenFramebuffers(1, &r->shadow_fbo);
-    glBindFramebuffer(GL_FRAMEBUFFER, r->shadow_fbo);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, r->shadow_tex, 0);
+    glGenFramebuffers(1, fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, *fbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, *tex, 0);
     glDrawBuffer(GL_NONE);
     glReadBuffer(GL_NONE);
-    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-        fprintf(stderr, "[renderer] shadow framebuffer incomplete\n");
+    bool ok = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    if (!ok) fprintf(stderr, "[renderer] shadow framebuffer incomplete\n");
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    return ok;
+}
+
+bool renderer_init(Renderer *r, const char *root)
+{
+    memset(r, 0, sizeof(*r));
+    r->prog_factory[FACTORY_OPAQUE] = renderer_load_program(root, "factory.vert", "factory.frag");
+    r->prog_factory[FACTORY_ALPHA_TEST] = load_program_defines(root, "factory.vert", "factory.frag", "#define ALPHA_TEST");
+    r->prog_shadow = renderer_load_program(root, "shadow.vert", "shadow.frag");
+    r->prog_lines = renderer_load_program(root, "lines.vert", "lines.frag");
+    r->prog_sky = renderer_load_program(root, "sky.vert", "sky.frag");
+    r->prog_beam = renderer_load_program(root, "inspection.vert", "inspection.frag");
+    if (!r->prog_factory[FACTORY_OPAQUE] || !r->prog_factory[FACTORY_ALPHA_TEST] || !r->prog_shadow || !r->prog_lines || !r->prog_sky || !r->prog_beam) {
+        fprintf(stderr, "[renderer] shader setup failed\n");
         return false;
     }
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    cache_uniforms(r, FACTORY_OPAQUE);
+    cache_uniforms(r, FACTORY_ALPHA_TEST);
+
+    /* Shadow map (sampled with hardware depth comparison, sampler2DShadow) and the
+     * static-caster cache it is refreshed from each frame. 16-bit depth: the light
+     * box is about 65 m deep, so one step is 1 mm, well below the shadow bias. */
+    r->shadow_size = SHADOW_MAP_SIZE;
+    if (!create_shadow_target(r->shadow_size, &r->shadow_tex, &r->shadow_fbo) ||
+        !create_shadow_target(r->shadow_size, &r->shadow_static_tex, &r->shadow_static_fbo))
+        return false;
 
     glGenVertexArrays(1, &r->empty_vao);
     glGenVertexArrays(1, &r->line_vao);
@@ -160,6 +192,8 @@ bool renderer_init(Renderer *r, const char *root)
     glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void *)(3 * sizeof(float)));
     glBindVertexArray(0);
 
+    glGenQueries(RENDER_PASS_COUNT, r->pass_query);
+
     r->settings.shadows = r->settings.ambient = r->settings.diffuse = r->settings.specular = true;
     r->settings.show_roof = true;
     return true;
@@ -167,18 +201,22 @@ bool renderer_init(Renderer *r, const char *root)
 
 void renderer_shutdown(Renderer *r)
 {
-    glDeleteProgram(r->prog_factory);
+    glDeleteProgram(r->prog_factory[FACTORY_OPAQUE]);
+    glDeleteProgram(r->prog_factory[FACTORY_ALPHA_TEST]);
     glDeleteProgram(r->prog_shadow);
     glDeleteProgram(r->prog_lines);
     glDeleteProgram(r->prog_sky);
     glDeleteProgram(r->prog_beam);
     glDeleteFramebuffers(1, &r->shadow_fbo);
     glDeleteTextures(1, &r->shadow_tex);
+    glDeleteFramebuffers(1, &r->shadow_static_fbo);
+    glDeleteTextures(1, &r->shadow_static_tex);
     glDeleteVertexArrays(1, &r->empty_vao);
     glDeleteVertexArrays(1, &r->line_vao);
     glDeleteBuffers(1, &r->line_vbo);
     glDeleteVertexArrays(1, &r->beam_vao);
     glDeleteBuffers(1, &r->beam_vbo);
+    glDeleteQueries(RENDER_PASS_COUNT, r->pass_query);
     free(r->lines[0]);
     free(r->lines[1]);
 }
@@ -198,6 +236,10 @@ void renderer_begin(Renderer *r, const Camera *cam, int vx, int vy, int vw, int 
     r->instance_count = 0;
     r->beam_count = 0;
     r->line_count[0] = r->line_count[1] = 0;
+    r->draw_calls = 0;
+    r->triangles = 0;
+    lighting_select_point_lights(&r->lighting, r->light_focus);
+    r->light_vp = lighting_light_view_projection(&r->lighting);
 }
 
 void renderer_submit(Renderer *r, const Model *m, int mesh, Mat4 world, const float tint[4], const float *emissive,
@@ -281,14 +323,13 @@ static const Material *material_of(const Model *m, int index)
 static void bind_material(Renderer *r, const Model *m, const Material *mt, const float tint[4], const float *emissive,
                           const float uv_offset[2])
 {
-    const FactoryUniforms *u = &r->u;
+    const FactoryUniforms *u = &r->u[r->variant];
     glUniform4fv(u->base_color, 1, mt->base_color);
     glUniform1f(u->metallic, mt->metallic);
     glUniform1f(u->roughness, mt->roughness);
     glUniform3fv(u->emissive, 1, emissive ? emissive : mt->emissive);
     glUniform4fv(u->tint, 1, tint);
-    glUniform1i(u->alpha_mode, (int)mt->alpha_mode);
-    glUniform1f(u->alpha_cutoff, mt->alpha_cutoff);
+    glUniform1f(u->alpha_cutoff, mt->alpha_mode == ALPHA_MASK ? mt->alpha_cutoff : 0.0f);
     glUniform2fv(u->uv_offset, 1, uv_offset);
     bool has_base = mt->base_texture >= 0;
     glUniform1i(u->has_base_tex, has_base);
@@ -315,30 +356,47 @@ static bool roof_hidden(const Renderer *r)
     return !r->settings.show_roof || r->camera_pos.y > RENDER_ROOF_CUTAWAY_HEIGHT;
 }
 
-/* Shadow pass: depth only, every opaque caster. */
-static void shadow_pass(Renderer *r, Model *const *models, int count)
+/* Bind a shadow target with depth-only state; returns the u_model location. */
+static int begin_shadow_target(Renderer *r, unsigned fbo)
 {
-    glBindFramebuffer(GL_FRAMEBUFFER, r->shadow_fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     glViewport(0, 0, r->shadow_size, r->shadow_size);
-    glDisable(GL_SCISSOR_TEST);
-    glClear(GL_DEPTH_BUFFER_BIT);
     glEnable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
     glEnable(GL_POLYGON_OFFSET_FILL);
     glPolygonOffset(2.0f, 4.0f);
     glUseProgram(r->prog_shadow);
-    int loc_model = glGetUniformLocation(r->prog_shadow, "u_model");
     set_mat4(glGetUniformLocation(r->prog_shadow, "u_light_view_projection"), r->light_vp);
+    return glGetUniformLocation(r->prog_shadow, "u_model");
+}
 
-    set_mat4(loc_model, mat4_identity());
-    for (int mi = 0; mi < count; ++mi) {
-        const Model *m = models[mi];
-        for (int b = 0; b < m->batch_count; ++b) {
-            const Batch *bt = &m->batches[b];
-            if (!bt->cast_shadow || material_of(m, bt->material)->alpha_mode != ALPHA_OPAQUE) continue;
-            draw_elements(r, bt->vao, bt->index_count);
+/* Shadow pass: depth only, every opaque caster. Static batches never move and
+ * the light is fixed, so they are drawn once into a cache; each frame copies
+ * the cache and adds the moving casters on top. */
+static void shadow_pass(Renderer *r, Model *const *models, int count)
+{
+    glDisable(GL_SCISSOR_TEST); /* the scissor would also clip the cache copy */
+    if (!r->shadow_static_valid || memcmp(&r->shadow_static_light_vp, &r->light_vp, sizeof(Mat4)) != 0) {
+        int loc = begin_shadow_target(r, r->shadow_static_fbo);
+        glClear(GL_DEPTH_BUFFER_BIT);
+        set_mat4(loc, mat4_identity());
+        for (int mi = 0; mi < count; ++mi) {
+            const Model *m = models[mi];
+            for (int b = 0; b < m->batch_count; ++b) {
+                const Batch *bt = &m->batches[b];
+                if (!bt->cast_shadow || material_of(m, bt->material)->alpha_mode != ALPHA_OPAQUE) continue;
+                draw_elements(r, bt->vao, bt->index_count);
+            }
         }
+        r->shadow_static_light_vp = r->light_vp;
+        r->shadow_static_valid = true;
     }
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, r->shadow_static_fbo);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, r->shadow_fbo);
+    glBlitFramebuffer(0, 0, r->shadow_size, r->shadow_size, 0, 0, r->shadow_size, r->shadow_size,
+                      GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+    int loc_model = begin_shadow_target(r, r->shadow_fbo);
+
     for (int mi = 0; mi < count; ++mi) {
         const Model *m = models[mi];
         for (int i = 0; i < m->node_count; ++i) {
@@ -366,9 +424,12 @@ static void shadow_pass(Renderer *r, Model *const *models, int count)
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-static void set_frame_uniforms(Renderer *r)
+/* Make a factory shader variant current and give it this frame's uniforms. */
+static void use_factory_program(Renderer *r, FactoryVariant variant)
 {
-    const FactoryUniforms *u = &r->u;
+    r->variant = variant;
+    glUseProgram(r->prog_factory[variant]);
+    const FactoryUniforms *u = &r->u[variant];
     const Lighting *L = &r->lighting;
     const RenderSettings *s = &r->settings;
     set_mat4(u->view, r->view);
@@ -400,10 +461,19 @@ static void set_frame_uniforms(Renderer *r)
     glUniform1f(u->zfar, r->zfar);
 }
 
-/* One colour pass over everything. `transparent` selects the BLEND materials. */
-static void color_pass(Renderer *r, Model *const *models, int count, bool transparent)
+typedef enum { DRAW_OPAQUE, DRAW_ALPHA_TEST, DRAW_BLEND } DrawClass;
+
+/* `alpha` is the per-draw tint alpha: a faded product instance is blended. */
+static DrawClass draw_class(const Material *mt, float alpha)
 {
-    const FactoryUniforms *u = &r->u;
+    if (mt->alpha_mode == ALPHA_BLEND || alpha < 0.999f) return DRAW_BLEND;
+    return mt->alpha_mode == ALPHA_MASK ? DRAW_ALPHA_TEST : DRAW_OPAQUE;
+}
+
+/* One colour pass over everything of one draw class. */
+static void color_pass(Renderer *r, Model *const *models, int count, DrawClass cls)
+{
+    const FactoryUniforms *u = &r->u[r->variant];
     static const float ONE[4] = {1, 1, 1, 1};
     static const float ZERO2[2] = {0, 0};
     bool hide_roof = roof_hidden(r);
@@ -415,7 +485,7 @@ static void color_pass(Renderer *r, Model *const *models, int count, bool transp
         for (int b = 0; b < m->batch_count; ++b) {
             const Batch *bt = &m->batches[b];
             const Material *mt = material_of(m, bt->material);
-            if ((mt->alpha_mode == ALPHA_BLEND) != transparent || (bt->roof && hide_roof)) continue;
+            if (draw_class(mt, 1.0f) != cls || (bt->roof && hide_roof)) continue;
             bind_material(r, m, mt, ONE, NULL, ZERO2);
             draw_elements(r, bt->vao, bt->index_count);
         }
@@ -430,7 +500,7 @@ static void color_pass(Renderer *r, Model *const *models, int count, bool transp
             for (int p = 0; p < mesh->primitive_count; ++p) {
                 const Primitive *pr = &m->prims[mesh->first_primitive + p];
                 const Material *mt = material_of(m, pr->material);
-                if ((mt->alpha_mode == ALPHA_BLEND) != transparent) continue;
+                if (draw_class(mt, 1.0f) != cls) continue;
                 if (!matrices_set) {
                     set_mat4(u->model, n->world);
                     set_mat4(u->normal, mat4_normal_matrix(n->world));
@@ -449,8 +519,7 @@ static void color_pass(Renderer *r, Model *const *models, int count, bool transp
         for (int p = 0; p < mesh->primitive_count; ++p) {
             const Primitive *pr = &in->model->prims[mesh->first_primitive + p];
             const Material *mt = material_of(in->model, pr->material);
-            bool blended = mt->alpha_mode == ALPHA_BLEND || in->tint[3] < 0.999f;
-            if (blended != transparent) continue;
+            if (draw_class(mt, in->tint[3]) != cls) continue;
             bind_material(r, in->model, mt, in->tint, in->emissive_set ? in->emissive : NULL, ZERO2);
             draw_elements(r, pr->vao, pr->index_count);
         }
@@ -495,14 +564,35 @@ static void draw_beams(Renderer *r)
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 }
 
+void renderer_pass_begin(Renderer *r, RenderPass pass)
+{
+    if (r->profile) glBeginQuery(GL_TIME_ELAPSED, r->pass_query[pass]);
+}
+
+void renderer_pass_end(Renderer *r)
+{
+    if (r->profile) glEndQuery(GL_TIME_ELAPSED);
+}
+
+void renderer_pass_times_ms(Renderer *r, double ms[RENDER_PASS_COUNT])
+{
+    for (int i = 0; i < RENDER_PASS_COUNT; ++i) {
+        GLuint64 ns = 0;
+        if (r->profile) glGetQueryObjectui64v(r->pass_query[i], GL_QUERY_RESULT, &ns);
+        ms[i] = (double)ns * 1e-6;
+    }
+}
+
+void renderer_draw_shadows(Renderer *r, Model *const *models, int count)
+{
+    renderer_pass_begin(r, RENDER_PASS_SHADOW);
+    if (r->settings.shadows) shadow_pass(r, models, count);
+    renderer_pass_end(r);
+}
+
 void renderer_draw(Renderer *r, Model *const *models, int count)
 {
-    r->draw_calls = 0;
-    r->triangles = 0;
-    lighting_select_point_lights(&r->lighting, r->light_focus);
-    r->light_vp = lighting_light_view_projection(&r->lighting);
-    if (r->settings.shadows) shadow_pass(r, models, count);
-
+    renderer_pass_begin(r, RENDER_PASS_OPAQUE);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glViewport(r->vp_x, r->vp_y, r->vp_w, r->vp_h);
     glEnable(GL_SCISSOR_TEST);
@@ -525,15 +615,18 @@ void renderer_draw(Renderer *r, Model *const *models, int count)
     glCullFace(GL_BACK);
     glFrontFace(GL_CCW);
     if (r->settings.wireframe) glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-    glUseProgram(r->prog_factory);
-    set_frame_uniforms(r);
-    color_pass(r, models, count, false);
+    use_factory_program(r, FACTORY_OPAQUE);
+    color_pass(r, models, count, DRAW_OPAQUE);
+    use_factory_program(r, FACTORY_ALPHA_TEST);
+    color_pass(r, models, count, DRAW_ALPHA_TEST);
+    renderer_pass_end(r);
 
+    renderer_pass_begin(r, RENDER_PASS_BLEND);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(GL_FALSE);
     glDisable(GL_CULL_FACE);
-    color_pass(r, models, count, true);
+    color_pass(r, models, count, DRAW_BLEND); /* alpha-test variant, cutoff 0 unless MASK */
     if (r->settings.wireframe) glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     draw_beams(r);
     glDepthMask(GL_TRUE);
@@ -544,4 +637,5 @@ void renderer_draw(Renderer *r, Model *const *models, int count)
     glDisable(GL_BLEND);
     glDisable(GL_SCISSOR_TEST);
     glBindVertexArray(0);
+    renderer_pass_end(r);
 }

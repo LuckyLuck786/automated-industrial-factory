@@ -73,6 +73,7 @@ The program finds its `shaders/`, `assets/fonts/` and `blender/exports/` folders
 | `--screenshots` | visit every screen, save PNGs to `screenshots/`, then exit |
 | `--record FILE.mp4` | render the cinematic tour to a video (`--record-seconds N`, default 63) |
 | `--selftest SECONDS` | run the line headless with the real exported layout and report |
+| `--bench` | render five fixed views with vsync off and print frame rate and GPU time per pass |
 | `--frames N` | exit after N frames (smoke test) |
 
 ### Controls
