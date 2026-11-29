@@ -598,7 +598,11 @@ void screen_algorithms_ui(Application *app)
         ui_toggle(ui, ui_rect_make(x, y, w, 20), "Diffuse (Lambert N.L)", &rs->diffuse); y += 24;
         ui_toggle(ui, ui_rect_make(x, y, w, 20), "Specular (Blinn-Phong N.H)", &rs->specular); y += 24;
         ui_toggle(ui, ui_rect_make(x, y, w, 20), "Shadow mapping (4096 px, 3x3 PCF)", &rs->shadows); y += 24;
-        ui_toggle(ui, ui_rect_make(x, y, w, 20), "Wireframe (polygon mode)", &rs->wireframe); y += 30;
+        ui_toggle(ui, ui_rect_make(x, y, w, 20), "Wireframe (polygon mode)", &rs->wireframe); y += 24;
+        /* feature 10: normal mapping, HDR bloom, floor reflections */
+        ui_toggle(ui, ui_rect_make(x, y, w, 20), "Normal maps (tangent space, TBN)", &rs->normal_maps); y += 24;
+        ui_toggle(ui, ui_rect_make(x, y, w, 20), "Bloom (HDR, 5-level chain)", &rs->bloom); y += 24;
+        ui_toggle(ui, ui_rect_make(x, y, w, 20), "Floor reflections (SSR, half res)", &rs->reflections); y += 30;
         row(ui, x, y, w, "Point lights active", UI_TEXT, "%d of %d lamps", rd->lighting.point_count, rd->lighting.lamp_count); y += 19;
         row(ui, x, y, w, "Draw calls / triangles", UI_TEXT, "%d / %d", rd->draw_calls, rd->triangles); y += 19;
         break;

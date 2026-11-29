@@ -13,6 +13,9 @@
  *   4. transparent   - glass and covers, blended, depth write off
  *   5. effects       - additive inspection light sheet
  *   6. overlay lines - debug frames, OBBs, Bezier paths
+ *   (feature 10) passes 2-6 except the on-top lines render into the off-screen
+ *   multisampled HDR target of post.h; renderer_composite() then tone-maps it into
+ *   the window viewport and draws the on-top lines.
  */
 
 #include <stdbool.h>
@@ -21,6 +24,7 @@
 #include "collision.h"
 #include "lighting.h"
 #include "model_loader.h"
+#include "post.h" /* feature 10 */
 
 #define RENDER_MAX_INSTANCES 512
 #define RENDER_MAX_BEAMS 4
@@ -31,6 +35,7 @@ typedef struct {
     bool show_roof;
     int debug_view; /* 0 shaded, 1 normals, 2 depth, 3 albedo */
     bool wireframe;
+    bool normal_maps, bloom, reflections; /* feature 10: post-processing toggles */
 } RenderSettings;
 
 typedef struct {
@@ -69,6 +74,7 @@ typedef struct {
     int point_count, point_pos, point_color, point_range;
     int shadow_map, shadows, shadow_texel, fog_color, fog_density;
     int enable_ambient, enable_diffuse, enable_specular, debug_view, znear, zfar;
+    int has_normal_tex, normal_tex, normal_scale; /* feature 10 */
 } FactoryUniforms;
 
 typedef struct Renderer {
@@ -101,6 +107,8 @@ typedef struct Renderer {
 
     bool profile; /* time each RenderPass on the GPU (--bench) */
     unsigned pass_query[RENDER_PASS_COUNT];
+
+    PostFX post; /* feature 10: HDR target, bloom, floor reflections, tone mapping */
 } Renderer;
 
 bool renderer_init(Renderer *r, const char *root_dir);
@@ -120,6 +128,10 @@ void renderer_beam(Renderer *r, const Vec3 corners[4], Vec3 color, float intensi
  * store and reload the whole multisampled colour and depth buffers. */
 void renderer_draw_shadows(Renderer *r, Model *const *models, int model_count);
 void renderer_draw(Renderer *r, Model *const *models, int model_count);
+/* feature 10: renderer_draw() renders off-screen (HDR target, bloom, reflections), so it
+ * runs before the window clear; after the clear, renderer_composite() tone-maps the
+ * scene into the window viewport and draws the always-on-top lines. */
+void renderer_composite(Renderer *r);
 
 /* GPU profiling: no-ops unless r->profile. Results block until the GPU is done. */
 void renderer_pass_begin(Renderer *r, RenderPass pass);

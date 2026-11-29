@@ -1,10 +1,12 @@
 #version 330 core
 // Blinn-Phong shading with a shadowed key light, up to eight point lights,
-// hemispherical ambient light, emissive surfaces, fog and ACES tone mapping.
+// hemispherical ambient light, emissive surfaces and fog. Output is linear HDR:
+// tone mapping and gamma happen in post_composite.frag (feature 10).
 in vec3 v_world;
 in vec3 v_normal;
 in vec2 v_uv;
 in vec4 v_light_clip;
+in vec4 v_tangent; // feature 10
 out vec4 frag_color;
 
 #define MAX_POINT_LIGHTS 8
@@ -17,6 +19,10 @@ uniform int u_has_base_tex;
 uniform sampler2D u_base_tex;
 uniform int u_has_emissive_tex;
 uniform sampler2D u_emissive_tex;
+// feature 10: tangent-space normal map (linear RGB, +Y = up the image)
+uniform int u_has_normal_tex;
+uniform sampler2D u_normal_tex;
+uniform float u_normal_scale;
 uniform vec4 u_tint;
 uniform float u_alpha_cutoff;  // ALPHA_TEST variant: discard below this (0 = never)
 
@@ -58,12 +64,6 @@ float shadow_factor(vec3 n, vec3 l)
     return sum / 9.0;
 }
 
-vec3 aces(vec3 x)
-{
-    const float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
-    return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
-}
-
 void main()
 {
     vec4 base = u_base_color * u_tint;
@@ -76,6 +76,15 @@ void main()
 
     vec3 n = normalize(v_normal);
     if (!gl_FrontFacing) n = -n;
+    // feature 10: normal mapping. TBN from the interpolated tangent, re-orthogonalised
+    // against n (Gram-Schmidt); b = w (n x t). The map's xy is scaled by the strength.
+    if (u_has_normal_tex == 1) {
+        vec3 t = normalize(v_tangent.xyz - n * dot(n, v_tangent.xyz));
+        vec3 b = cross(n, t) * v_tangent.w;
+        vec3 m = texture(u_normal_tex, v_uv).xyz * 2.0 - 1.0;
+        m.xy *= u_normal_scale;
+        n = normalize(t * m.x + b * m.y + n * max(m.z, 1e-3));
+    }
     vec3 v = normalize(u_camera_pos - v_world);
 
     if (u_debug_view == 1) { frag_color = vec4(n * 0.5 + 0.5, 1.0); return; }
@@ -142,6 +151,5 @@ void main()
     float fog = 1.0 - exp(-u_fog_density * length(u_camera_pos - v_world));
     color = mix(color, u_fog_color, clamp(fog, 0.0, 1.0) * 0.6);
 
-    vec3 mapped = pow(aces(color), vec3(1.0 / 2.2));
-    frag_color = vec4(mapped, base.a);
+    frag_color = vec4(color, base.a); // linear HDR (feature 10)
 }
