@@ -24,6 +24,9 @@ option(FACTORY_BUILD_APP "Build the OpenGL application (needs GLFW)" ON)
 
 if(MSVC)
   set(FACTORY_WARNINGS /W4)
+  # Sources are UTF-8; fopen/sscanf are standard C, not deprecated.
+  add_compile_options(/utf-8)
+  add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
 else()
   set(FACTORY_WARNINGS -Wall -Wextra -Wpedantic -Wshadow)
 endif()
@@ -82,11 +85,11 @@ if(FACTORY_BUILD_APP)
   endif()
 
   add_library(glad STATIC third_party/glad/src/gl.c)
-  target_include_directories(glad PUBLIC third_party/glad/include)
+  target_include_directories(glad SYSTEM PUBLIC third_party/glad/include)
 
   # Header-only libraries compiled once, without the project's warning flags.
   add_library(factory_third_party STATIC src/third_party.c)
-  target_include_directories(factory_third_party PUBLIC third_party/cgltf third_party/stb)
+  target_include_directories(factory_third_party SYSTEM PUBLIC third_party/cgltf third_party/stb)
 
   add_executable(factory
     src/main.c
