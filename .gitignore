@@ -1,0 +1,12 @@
+# Build output
+build/
+dist/
+cmake-build-*/
+
+# Blender backups and Python caches
+*.blend1
+__pycache__/
+
+# Local environment
+.env
+.DS_Store

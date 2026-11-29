@@ -1,0 +1,106 @@
+#ifndef FACTORY_RENDERER_H
+#define FACTORY_RENDERER_H
+
+/*
+ * OpenGL 3.3 core renderer.
+ *
+ * Frame structure:
+ *   1. shadow pass   - depth from the key light into a 4096^2 shadow map
+ *   2. sky           - full-screen gradient behind everything
+ *   3. opaque pass   - static batches, animated nodes, product instances
+ *                      (depth test + depth write: Z-buffer hidden-surface removal)
+ *   4. transparent   - glass and covers, blended, depth write off
+ *   5. effects       - additive inspection light sheet
+ *   6. overlay lines - debug frames, OBBs, Bezier paths
+ */
+
+#include <stdbool.h>
+
+#include "camera.h"
+#include "collision.h"
+#include "lighting.h"
+#include "model_loader.h"
+
+#define RENDER_MAX_INSTANCES 512
+#define RENDER_MAX_BEAMS 4
+#define RENDER_ROOF_CUTAWAY_HEIGHT 9.0f /* hide the roof when the eye is above this */
+
+typedef struct {
+    bool shadows, ambient, diffuse, specular;
+    bool show_roof;
+    int debug_view; /* 0 shaded, 1 normals, 2 depth, 3 albedo */
+    bool wireframe;
+} RenderSettings;
+
+typedef struct {
+    const Model *model;
+    int mesh;
+    Mat4 world;
+    float tint[4];
+    bool emissive_set;
+    float emissive[3];
+    bool cast_shadow;
+} MeshInstance;
+
+typedef struct {
+    float pos[3];
+    float color[4];
+} LineVertex;
+
+typedef struct {
+    Vec3 corners[4]; /* emitter edge first (uv.y = 0), then the far edge */
+    Vec3 color;
+    float intensity;
+} Beam;
+
+typedef struct {
+    int model, normal, view, projection, light_vp, uv_offset;
+    int base_color, metallic, roughness, emissive, has_base_tex, base_tex, has_emissive_tex, emissive_tex;
+    int tint, alpha_mode, alpha_cutoff, camera_pos, sun_dir, sun_color, sky_ambient, ground_ambient;
+    int point_count, point_pos, point_color, point_range;
+    int shadow_map, shadows, shadow_texel, fog_color, fog_density;
+    int enable_ambient, enable_diffuse, enable_specular, debug_view, znear, zfar;
+} FactoryUniforms;
+
+typedef struct Renderer {
+    unsigned prog_factory, prog_shadow, prog_lines, prog_sky, prog_beam;
+    FactoryUniforms u;
+    unsigned shadow_fbo, shadow_tex;
+    int shadow_size;
+    unsigned empty_vao;
+    unsigned line_vao, line_vbo;
+    LineVertex *lines[2];
+    int line_count[2], line_cap[2];
+    unsigned beam_vao, beam_vbo;
+    Beam beams[RENDER_MAX_BEAMS];
+    int beam_count;
+    MeshInstance instances[RENDER_MAX_INSTANCES];
+    int instance_count;
+
+    Lighting lighting;
+    RenderSettings settings;
+    Mat4 view, projection, view_projection, inverse_view_projection, light_vp;
+    Vec3 camera_pos;
+    Vec3 light_focus; /* the eight lamps nearest this point are active */
+    float znear, zfar, time;
+    int vp_x, vp_y, vp_w, vp_h;
+    int draw_calls, triangles;
+} Renderer;
+
+bool renderer_init(Renderer *r, const char *root_dir);
+void renderer_shutdown(Renderer *r);
+void renderer_begin(Renderer *r, const Camera *cam, int vx, int vy, int vw, int vh, float time);
+void renderer_submit(Renderer *r, const Model *m, int mesh, Mat4 world, const float tint[4], const float *emissive,
+                     bool cast_shadow);
+void renderer_line(Renderer *r, Vec3 a, Vec3 b, Vec4 color, bool on_top);
+void renderer_polyline(Renderer *r, const Vec3 *pts, int n, Vec4 color, bool on_top);
+void renderer_obb(Renderer *r, const OBB *box, Vec4 color, bool on_top);
+void renderer_aabb(Renderer *r, AABB box, Vec4 color, bool on_top);
+void renderer_axes(Renderer *r, Mat4 frame, float size, bool on_top);
+void renderer_beam(Renderer *r, const Vec3 corners[4], Vec3 color, float intensity);
+void renderer_draw(Renderer *r, Model *const *models, int model_count);
+
+/* Shared shader helper (also used by the UI). */
+unsigned renderer_load_program(const char *root_dir, const char *vert_name, const char *frag_name);
+
+#endif

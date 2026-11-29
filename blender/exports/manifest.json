@@ -1,0 +1,4344 @@
+{
+ "factory.glb": [
+  {
+   "name": "C1_Belt",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "scroll": 0.5
+   }
+  },
+  {
+   "name": "C1_Frame",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "C1_Legs_00",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C1_Legs_01",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C1_Legs_02",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C1_Legs_03",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C1_Legs_04",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C1_Legs_05",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C1_Roller_00",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.05
+   }
+  },
+  {
+   "name": "C1_Roller_01",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.05
+   }
+  },
+  {
+   "name": "C2_Belt",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "scroll": 0.5
+   }
+  },
+  {
+   "name": "C2_Frame",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "C2_Legs_00",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C2_Legs_01",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C2_Legs_02",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C2_Legs_03",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C2_Legs_04",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C2_Legs_05",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C2_Legs_06",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C2_Roller_00",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.05
+   }
+  },
+  {
+   "name": "C2_Roller_01",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.05
+   }
+  },
+  {
+   "name": "C3_Belt",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "scroll": 0.5
+   }
+  },
+  {
+   "name": "C3_Frame",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "C3_Legs_00",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C3_Legs_01",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C3_Legs_02",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C3_Legs_03",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C3_Legs_04",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C3_Legs_05",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C3_Legs_06",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C3_Roller_00",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.05
+   }
+  },
+  {
+   "name": "C3_Roller_01",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.05
+   }
+  },
+  {
+   "name": "C4_Frame",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "C4_Legs_00",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C4_Legs_01",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C4_Legs_02",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C4_Legs_03",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C4_Legs_04",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C4_Legs_05",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C4_Legs_06",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C4_Legs_07",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "C4_Roller_000",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_001",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_002",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_003",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_004",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_005",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_006",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_007",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_008",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_009",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_010",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_011",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_012",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_013",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_014",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_015",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_016",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_017",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_018",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_019",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_020",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_021",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_022",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_023",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_024",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_025",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_026",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_027",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_028",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_029",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_030",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_031",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_032",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_033",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_034",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_035",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_036",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_037",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_038",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_039",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_040",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_041",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_042",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_043",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_044",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_045",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_046",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_047",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_048",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_049",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_050",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_051",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_052",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_053",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_054",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_055",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_056",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_057",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_058",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_059",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_060",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_061",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_062",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_063",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_064",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_065",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_066",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_067",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_068",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_069",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_070",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_071",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_072",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_073",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_074",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_075",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_076",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_077",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_078",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_079",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_080",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_081",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_082",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_083",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_084",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_085",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_086",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_087",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_088",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_089",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_090",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_091",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_092",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_093",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_094",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_095",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_096",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_097",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_098",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_099",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_100",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_101",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_102",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_103",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_104",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_105",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_106",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_107",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_108",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_109",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_110",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_111",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "C4_Roller_112",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Frame",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "CV_Roller_00",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Roller_01",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Roller_02",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Roller_03",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Roller_04",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Roller_05",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Roller_06",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Roller_07",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Roller_08",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Roller_09",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Roller_10",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Roller_11",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Roller_12",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Roller_13",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Roller_14",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Roller_15",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Roller_16",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Roller_17",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Roller_18",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Roller_19",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Roller_20",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Roller_21",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "CV_Roller_22",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "roller": 0.03
+   }
+  },
+  {
+   "name": "ControlRoom_Enclosure",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "ControlRoom_Equipment",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "ControlRoom_StatusLamp",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Factory_Column_00",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_01",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_02",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_03",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_04",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_05",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_06",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_07",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_08",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_09",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_10",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_11",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_12",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_13",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_14",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_15",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_16",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_17",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_18",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_19",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_20",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_21",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_22",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Column_23",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_DockDoors",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Floor",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_FloorMarkings",
+   "type": "MESH",
+   "flags": {
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_00",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_01",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_02",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_03",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_04",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_05",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_06",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_07",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_08",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_09",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_10",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_11",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_12",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_13",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_14",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_15",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_16",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_17",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_18",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_19",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_20",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_21",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_22",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Lamp_23",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Purlins",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_RoofDeck",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Truss_00",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Truss_01",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Truss_02",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Truss_03",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Truss_04",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Truss_05",
+   "type": "MESH",
+   "flags": {
+    "roof": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Factory_Utilities",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Walls",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Factory_Yard",
+   "type": "MESH",
+   "flags": {
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Fence_Cell01_00",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Fence_Cell01_01",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Fence_Cell01_02",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Fence_Cell01_03",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Fence_Cell01_04",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Fence_Cell01_05",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Fence_Cell01_06",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Fence_Cell01_07",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Fence_Cell02_00",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Fence_Cell02_01",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Fence_Cell02_02",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Fence_Cell02_03",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Fence_Cell02_04",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Fence_Cell02_05",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Fence_Cell02_06",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Fence_Gates",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Fence_Pallet_00",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Fence_Pallet_01",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Fence_Pallet_02",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Fence_Pallet_03",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Fence_Pallet_04",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Finished_Forklift",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_083",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_084",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_085",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_086",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_087",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_088",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_089",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_090",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_091",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_092",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_093",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_094",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_095",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_096",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_097",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_098",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_099",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_100",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_101",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_102",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_103",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_104",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_105",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_106",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_107",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_108",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_109",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_110",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_111",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_112",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_113",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_114",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_115",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_116",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_117",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_118",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_119",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_120",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_121",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_122",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_123",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_124",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_125",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_126",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Load_127",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_083",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_084",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_085",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_086",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_087",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_088",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_089",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_090",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_091",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_092",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_093",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_094",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_095",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_096",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_097",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_098",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_099",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_100",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_101",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_102",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_103",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_104",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_105",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_106",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_107",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_108",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_109",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_110",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_111",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_112",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_113",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_114",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_115",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_116",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_117",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_118",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_119",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_120",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_121",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_122",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_123",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_124",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_125",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_126",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Pallet_127",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Rack_13",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Rack_14",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Rack_15",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Rack_16",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Rack_17",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Rack_18",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Rack_19",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Staging_Load_0",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Staging_Load_1",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Staging_Pallet_0",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Finished_Staging_Pallet_1",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Label_Assembly",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Label_CNC",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Label_ControlRoom",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Label_FinishedGoods",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Label_Inspection",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Label_Maintenance",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Label_Packaging",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Label_Palletizing",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Label_Picking",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Label_RawStorage",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Label_Sorting",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_00",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_01",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_02",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_03",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_04",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_05",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_06",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_07",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_08",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_09",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_10",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_11",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_12",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_13",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_14",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_15",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_16",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_17",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_18",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_19",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_20",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_21",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_22",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Lamp_23",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Maintenance_Area",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Markers",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Path_C1_End",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Path_C1_Start",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Path_C2_End",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Path_C2_Start",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Path_C3_End",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Path_C3_Start",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Path_C4_End",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Path_C4_Start",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Path_CV_P0",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Path_CV_P1",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Path_CV_P2",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Path_CV_P3",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Forklift",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_000",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_001",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_002",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_003",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_004",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_005",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_006",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_007",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_008",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_009",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_010",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_011",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_012",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_013",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_014",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_015",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_016",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_017",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_018",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_019",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_020",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_021",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_022",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_023",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_024",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_025",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_026",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_027",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_028",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_029",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_030",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_031",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_032",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_033",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_034",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_035",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_036",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_037",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_038",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_039",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_040",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_041",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_042",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_043",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_044",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_045",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_046",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_047",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_048",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_049",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_050",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_051",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_052",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_053",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_054",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_055",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_056",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_057",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_058",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_059",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_060",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_061",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_062",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_063",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_064",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_065",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_066",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_067",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_068",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_069",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_070",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_071",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_072",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_073",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_074",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_075",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_076",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_077",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_078",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_079",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_080",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_081",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Load_082",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_000",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_001",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_002",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_003",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_004",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_005",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_006",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_007",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_008",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_009",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_010",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_011",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_012",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_013",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_014",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_015",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_016",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_017",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_018",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_019",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_020",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_021",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_022",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_023",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_024",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_025",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_026",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_027",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_028",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_029",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_030",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_031",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_032",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_033",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_034",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_035",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_036",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_037",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_038",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_039",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_040",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_041",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_042",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_043",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_044",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_045",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_046",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_047",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_048",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_049",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_050",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_051",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_052",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_053",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_054",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_055",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_056",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_057",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_058",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_059",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_060",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_061",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_062",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_063",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_064",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_065",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_066",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_067",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_068",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_069",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_070",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_071",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_072",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_073",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_074",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_075",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_076",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_077",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_078",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_079",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_080",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_081",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Pallet_082",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Rack_00",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Rack_01",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Rack_02",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Rack_03",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Rack_04",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Rack_05",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Rack_06",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Rack_07",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Rack_08",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Rack_09",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Rack_10",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Rack_11",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Rack_12",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Staging_Load_0",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Staging_Load_1",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Staging_Load_2",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Staging_Pallet_0",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Staging_Pallet_1",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Raw_Staging_Pallet_2",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Cell01",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Cell01_Head",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Cell01_Text",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Cell02",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Cell02_Head",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Cell02_Text",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_FinishedGoods",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_FinishedGoods_Text0",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_FinishedGoods_Text1",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Line01",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Line01_Text0",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Line01_Text1",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Line02",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Line02_Text0",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Line02_Text1",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Line03",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Line03_Text0",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Line03_Text1",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Line04",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Line04_Text0",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Line04_Text1",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Maintenance",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Maintenance_Text0",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Maintenance_Text1",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Pallet",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Pallet_Head",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_Pallet_Text",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_RawStorage",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_RawStorage_Text0",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sign_RawStorage_Text1",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Spot_ASM_Fixture",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_CNC_Fixture",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Cap_Feeder",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Inspect",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Package",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Pallet",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Reject_Bin",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Reject_Chute",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Sorter",
+   "type": "EMPTY",
+   "flags": {}
+  }
+ ],
+ "machines.glb": [
+  {
+   "name": "Assembly01_Feeder",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Assembly01_FeederCap_00",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Assembly01_FeederCap_01",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Assembly01_FeederCap_02",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Assembly01_FeederCap_03",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Assembly01_FeederCap_04",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Assembly01_FeederCap_05",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Assembly01_FeederCap_06",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Assembly01_FeederCap_07",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Assembly01_FeederCap_08",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Assembly01_FeederCap_09",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Assembly01_HMI",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Assembly01_Magazine",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Assembly01_StatusLamp",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Assembly01_StatusLampPole",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Assembly01_Table",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "CNC01_Door",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "travel": 1.42
+   }
+  },
+  {
+   "name": "CNC01_FrontHeader",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "CNC01_FrontSill",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "CNC01_HMI",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "CNC01_JambLeft",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "CNC01_JambRight",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "CNC01_Label",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "CNC01_Machine",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "CNC01_Plinth",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "CNC01_Roof",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "CNC01_Spindle",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "CNC01_SpindleHead",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "CNC01_StatusLamp",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "CNC01_StatusLampPole",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "CNC01_WallBack",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "CNC01_WallLeft",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "CNC01_WallRight",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Inspection01_HMI",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Inspection01_ScanLight",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Inspection01_StatusLamp",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Inspection01_Tunnel",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Packaging01_BlankMagazine",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Packaging01_Body",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Packaging01_HMI",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Packaging01_Label",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Packaging01_Sealer",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Packaging01_StatusLamp",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Palletizer01_Bridge",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Palletizer01_Carriage",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Palletizer01_Frame",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Palletizer01_HMI",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Palletizer01_Head",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Palletizer01_StatusLamp",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Palletizer01_TCP",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Sorter01_Actuator",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sorter01_BinLabel",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sorter01_Chute",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Sorter01_Pusher",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Sorter01_RejectBin",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Sorter01_StatusLamp",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Sorter01_StatusLampPole",
+   "type": "MESH",
+   "flags": {}
+  }
+ ],
+ "robot.glb": [
+  {
+   "name": "Robot01_Base",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Robot01_GripperHousing",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Robot01_GripperLeft",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot01_GripperRight",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot01_J1_Turret",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot01_J2_UpperArm",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot01_J3_Elbow",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot01_J4_Forearm",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot01_J5_Wrist",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot01_J6_Flange",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot01_Label0",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Robot01_Label1",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Robot01_StatusLamp",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot01_TCP",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Robot02_Base",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Robot02_GripperHousing",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Robot02_GripperLeft",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot02_GripperRight",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot02_J1_Turret",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot02_J2_UpperArm",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot02_J3_Elbow",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot02_J4_Forearm",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot02_J5_Wrist",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot02_J6_Flange",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot02_Label0",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Robot02_Label1",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Robot02_StatusLamp",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot02_TCP",
+   "type": "EMPTY",
+   "flags": {}
+  }
+ ],
+ "products.glb": [
+  {
+   "name": "Product_Box",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Product_Cap",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Product_DefectMark",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Product_Machined",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Product_Raw",
+   "type": "MESH",
+   "flags": {}
+  }
+ ]
+}

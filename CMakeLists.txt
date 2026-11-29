@@ -1,0 +1,115 @@
+cmake_minimum_required(VERSION 3.20)
+
+# An x86_64 CMake running under Rosetta would otherwise build Intel binaries
+# on Apple silicon. Default to the machine's native architecture.
+if(CMAKE_HOST_APPLE AND NOT CMAKE_OSX_ARCHITECTURES)
+  execute_process(COMMAND sysctl -n hw.optional.arm64
+                  OUTPUT_VARIABLE FACTORY_HOST_ARM64 OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+  if(FACTORY_HOST_ARM64 STREQUAL "1")
+    set(CMAKE_OSX_ARCHITECTURES arm64 CACHE STRING "Target architecture")
+  endif()
+endif()
+
+project(AutomatedIndustrialFactory VERSION 1.0.0 LANGUAGES C)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+
+option(FACTORY_BUILD_APP "Build the OpenGL application (needs GLFW)" ON)
+
+if(MSVC)
+  set(FACTORY_WARNINGS /W4)
+else()
+  set(FACTORY_WARNINGS -Wall -Wextra -Wpedantic -Wshadow)
+endif()
+
+# ---------------------------------------------------------------------------
+# Core library: every FCG algorithm and the simulation engine. It has no
+# OpenGL dependency, so the unit tests link it without a window or GPU.
+# ---------------------------------------------------------------------------
+add_library(factory_core STATIC
+  src/matrix.c
+  src/transformations.c
+  src/bezier.c
+  src/kinematics.c
+  src/collision.c
+  src/clipping.c
+  src/gripper.c
+  src/robot.c
+  src/conveyor.c
+  src/production.c
+  src/simulation.c
+)
+target_include_directories(factory_core PUBLIC include)
+target_compile_options(factory_core PRIVATE ${FACTORY_WARNINGS})
+if(NOT MSVC)
+  target_link_libraries(factory_core PUBLIC m)
+endif()
+
+# ---------------------------------------------------------------------------
+# Unit tests (CTest)
+# ---------------------------------------------------------------------------
+enable_testing()
+foreach(test_name matrix bezier collision kinematics production)
+  add_executable(test_${test_name} tests/test_${test_name}.c)
+  target_link_libraries(test_${test_name} PRIVATE factory_core)
+  target_compile_options(test_${test_name} PRIVATE ${FACTORY_WARNINGS})
+  add_test(NAME ${test_name} COMMAND test_${test_name})
+endforeach()
+
+# ---------------------------------------------------------------------------
+# OpenGL application
+# ---------------------------------------------------------------------------
+if(FACTORY_BUILD_APP)
+  # GLFW 3.4: use an installed package, otherwise fetch the pinned release.
+  find_package(glfw3 3.4 QUIET)
+  if(NOT glfw3_FOUND)
+    include(FetchContent)
+    set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
+    set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+    set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
+    set(GLFW_BUILD_WAYLAND OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(glfw
+      GIT_REPOSITORY https://github.com/glfw/glfw.git
+      GIT_TAG 7b6aead9fb88b3623e3b3725ebb42670cbe4c579) # tag 3.4
+    FetchContent_MakeAvailable(glfw)
+  endif()
+
+  add_library(glad STATIC third_party/glad/src/gl.c)
+  target_include_directories(glad PUBLIC third_party/glad/include)
+
+  # Header-only libraries compiled once, without the project's warning flags.
+  add_library(factory_third_party STATIC src/third_party.c)
+  target_include_directories(factory_third_party PUBLIC third_party/cgltf third_party/stb)
+
+  add_executable(factory
+    src/main.c
+    src/application.c
+    src/screens.c
+    src/dashboard.c
+    src/renderer.c
+    src/lighting.c
+    src/camera.c
+    src/input.c
+    src/ui.c
+    src/model_loader.c
+    src/factory_scene.c
+  )
+  target_link_libraries(factory PRIVATE factory_core factory_third_party glad glfw)
+  target_compile_options(factory PRIVATE ${FACTORY_WARNINGS})
+  target_compile_definitions(factory PRIVATE FACTORY_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
+  # `cmake --install build --prefix dist` produces a self-contained folder:
+  # the executable next to its shaders, fonts and exported models.
+  install(TARGETS factory RUNTIME DESTINATION .)
+  install(DIRECTORY shaders DESTINATION .)
+  install(DIRECTORY assets/fonts DESTINATION assets)
+  install(FILES blender/exports/factory.glb blender/exports/machines.glb blender/exports/robot.glb
+                blender/exports/products.glb DESTINATION blender/exports)
+endif()

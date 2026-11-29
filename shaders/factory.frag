@@ -1,0 +1,140 @@
+#version 330 core
+// Blinn-Phong shading with a shadowed key light, up to eight point lights,
+// hemispherical ambient light, emissive surfaces, fog and ACES tone mapping.
+in vec3 v_world;
+in vec3 v_normal;
+in vec2 v_uv;
+in vec4 v_light_clip;
+out vec4 frag_color;
+
+#define MAX_POINT_LIGHTS 8
+
+uniform vec4 u_base_color;
+uniform float u_metallic;
+uniform float u_roughness;
+uniform vec3 u_emissive;
+uniform int u_has_base_tex;
+uniform sampler2D u_base_tex;
+uniform int u_has_emissive_tex;
+uniform sampler2D u_emissive_tex;
+uniform vec4 u_tint;
+uniform int u_alpha_mode;      // 0 opaque, 1 mask, 2 blend
+uniform float u_alpha_cutoff;
+
+uniform vec3 u_camera_pos;
+uniform vec3 u_sun_dir;        // direction the light travels
+uniform vec3 u_sun_color;
+uniform vec3 u_sky_ambient;
+uniform vec3 u_ground_ambient;
+uniform int u_point_count;
+uniform vec3 u_point_pos[MAX_POINT_LIGHTS];
+uniform vec3 u_point_color[MAX_POINT_LIGHTS];
+uniform float u_point_range[MAX_POINT_LIGHTS];
+
+uniform sampler2DShadow u_shadow_map;
+uniform int u_shadows;
+uniform float u_shadow_texel;
+uniform vec3 u_fog_color;
+uniform float u_fog_density;
+
+uniform int u_enable_ambient;
+uniform int u_enable_diffuse;
+uniform int u_enable_specular;
+uniform int u_debug_view;      // 0 shaded, 1 normals, 2 linear depth, 3 albedo
+uniform float u_near;
+uniform float u_far;
+
+// 3x3 percentage-closer filtering. The comparison sampler returns the
+// fraction of the 4 nearest shadow-map texels that are closer to the light.
+float shadow_factor(vec3 n, vec3 l)
+{
+    if (u_shadows == 0) return 1.0;
+    vec3 p = v_light_clip.xyz / v_light_clip.w * 0.5 + 0.5;
+    if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0) return 1.0;
+    float bias = max(0.0012 * (1.0 - dot(n, l)), 0.0003);
+    float sum = 0.0;
+    for (int x = -1; x <= 1; ++x)
+        for (int y = -1; y <= 1; ++y)
+            sum += texture(u_shadow_map, vec3(p.xy + vec2(x, y) * u_shadow_texel, p.z - bias));
+    return sum / 9.0;
+}
+
+vec3 aces(vec3 x)
+{
+    const float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
+    return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+}
+
+void main()
+{
+    vec4 base = u_base_color * u_tint;
+    if (u_has_base_tex == 1) base *= texture(u_base_tex, v_uv);
+    if (u_alpha_mode == 1 && base.a < u_alpha_cutoff) discard;
+
+    vec3 n = normalize(v_normal);
+    if (!gl_FrontFacing) n = -n;
+    vec3 v = normalize(u_camera_pos - v_world);
+
+    if (u_debug_view == 1) { frag_color = vec4(n * 0.5 + 0.5, 1.0); return; }
+    if (u_debug_view == 2) {
+        float z = gl_FragCoord.z * 2.0 - 1.0;
+        float linear = (2.0 * u_near * u_far) / (u_far + u_near - z * (u_far - u_near));
+        frag_color = vec4(vec3(1.0 - clamp(linear / 60.0, 0.0, 1.0)), 1.0);
+        return;
+    }
+    if (u_debug_view == 3) { frag_color = vec4(pow(base.rgb, vec3(1.0 / 2.2)), 1.0); return; }
+
+    float metal = clamp(u_metallic, 0.0, 1.0);
+    float rough = clamp(u_roughness, 0.05, 1.0);
+    vec3 diffuse_color = base.rgb * (1.0 - metal);
+    vec3 specular_color = mix(vec3(0.04), base.rgb, metal);
+    // Roughness -> Blinn-Phong exponent, with the energy-conserving normalisation.
+    float shininess = clamp(2.0 / pow(rough, 4.0) - 2.0, 2.0, 2048.0);
+    float spec_norm = (shininess + 8.0) / (8.0 * 3.14159265);
+
+    vec3 color = vec3(0.0);
+
+    // Ambient: blend ground and sky colour by how much the normal faces up.
+    if (u_enable_ambient == 1) {
+        vec3 ambient = mix(u_ground_ambient, u_sky_ambient, n.y * 0.5 + 0.5);
+        color += ambient * diffuse_color;
+        vec3 r = reflect(-v, n);
+        vec3 env = mix(u_ground_ambient, u_sky_ambient * 1.6, clamp(r.y * 0.5 + 0.5, 0.0, 1.0));
+        color += env * specular_color * (1.0 - 0.7 * rough);
+    }
+
+    // Key light: Lambert diffuse plus Blinn-Phong specular, both shadowed.
+    vec3 l = normalize(-u_sun_dir);
+    float ndl = max(dot(n, l), 0.0);
+    float sh = shadow_factor(n, l);
+    if (u_enable_diffuse == 1) color += diffuse_color * u_sun_color * ndl * sh;
+    if (u_enable_specular == 1 && ndl > 0.0) {
+        vec3 h = normalize(l + v);
+        color += specular_color * u_sun_color * spec_norm * pow(max(dot(n, h), 0.0), shininess) * ndl * sh;
+    }
+
+    // High-bay lamps: smooth windowed distance falloff.
+    for (int i = 0; i < u_point_count; ++i) {
+        vec3 d = u_point_pos[i] - v_world;
+        float dist = length(d);
+        vec3 pl = d / max(dist, 1e-4);
+        float att = clamp(1.0 - pow(dist / u_point_range[i], 2.0), 0.0, 1.0);
+        att *= att;
+        float nl = max(dot(n, pl), 0.0);
+        if (u_enable_diffuse == 1) color += diffuse_color * u_point_color[i] * nl * att;
+        if (u_enable_specular == 1 && nl > 0.0) {
+            vec3 h = normalize(pl + v);
+            color += specular_color * u_point_color[i] * spec_norm * pow(max(dot(n, h), 0.0), shininess) * nl * att;
+        }
+    }
+
+    vec3 emissive = u_emissive;
+    if (u_has_emissive_tex == 1) emissive *= texture(u_emissive_tex, v_uv).rgb;
+    color += emissive;
+
+    float fog = 1.0 - exp(-u_fog_density * length(u_camera_pos - v_world));
+    color = mix(color, u_fog_color, clamp(fog, 0.0, 1.0) * 0.6);
+
+    vec3 mapped = pow(aces(color), vec3(1.0 / 2.2));
+    frag_color = vec4(mapped, base.a);
+}

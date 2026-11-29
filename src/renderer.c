@@ -1,0 +1,547 @@
+/*
+ * renderer.c - shader programs, shadow mapping and scene drawing.
+ */
+#include "renderer.h"
+
+#include <glad/gl.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define SHADOW_MAP_SIZE 4096
+
+static char *read_text_file(const char *path)
+{
+    FILE *f = fopen(path, "rb");
+    if (!f) {
+        fprintf(stderr, "[renderer] cannot open shader %s\n", path);
+        return NULL;
+    }
+    fseek(f, 0, SEEK_END);
+    long n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    char *buf = malloc((size_t)n + 1);
+    if (!buf) {
+        fclose(f);
+        return NULL;
+    }
+    size_t got = fread(buf, 1, (size_t)n, f);
+    buf[got] = '\0';
+    fclose(f);
+    return buf;
+}
+
+static unsigned compile_shader(GLenum type, const char *src, const char *name)
+{
+    unsigned s = glCreateShader(type);
+    glShaderSource(s, 1, &src, NULL);
+    glCompileShader(s);
+    int ok = 0;
+    glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
+    if (!ok) {
+        char log[4096];
+        glGetShaderInfoLog(s, sizeof(log), NULL, log);
+        fprintf(stderr, "[renderer] compile error in %s:\n%s\n", name, log);
+        glDeleteShader(s);
+        return 0;
+    }
+    return s;
+}
+
+unsigned renderer_load_program(const char *root, const char *vert_name, const char *frag_name)
+{
+    char vpath[1024], fpath[1024];
+    snprintf(vpath, sizeof(vpath), "%s/shaders/%s", root, vert_name);
+    snprintf(fpath, sizeof(fpath), "%s/shaders/%s", root, frag_name);
+    char *vs = read_text_file(vpath), *fs = read_text_file(fpath);
+    unsigned prog = 0;
+    if (vs && fs) {
+        unsigned v = compile_shader(GL_VERTEX_SHADER, vs, vert_name);
+        unsigned f = compile_shader(GL_FRAGMENT_SHADER, fs, frag_name);
+        if (v && f) {
+            prog = glCreateProgram();
+            glAttachShader(prog, v);
+            glAttachShader(prog, f);
+            glLinkProgram(prog);
+            int ok = 0;
+            glGetProgramiv(prog, GL_LINK_STATUS, &ok);
+            if (!ok) {
+                char log[4096];
+                glGetProgramInfoLog(prog, sizeof(log), NULL, log);
+                fprintf(stderr, "[renderer] link error (%s + %s):\n%s\n", vert_name, frag_name, log);
+                glDeleteProgram(prog);
+                prog = 0;
+            }
+        }
+        if (v) glDeleteShader(v);
+        if (f) glDeleteShader(f);
+    }
+    free(vs);
+    free(fs);
+    return prog;
+}
+
+static void cache_uniforms(Renderer *r)
+{
+    unsigned p = r->prog_factory;
+    FactoryUniforms *u = &r->u;
+#define LOC(field, name) u->field = glGetUniformLocation(p, name)
+    LOC(model, "u_model"); LOC(normal, "u_normal_matrix"); LOC(view, "u_view"); LOC(projection, "u_projection");
+    LOC(light_vp, "u_light_view_projection"); LOC(uv_offset, "u_uv_offset");
+    LOC(base_color, "u_base_color"); LOC(metallic, "u_metallic"); LOC(roughness, "u_roughness");
+    LOC(emissive, "u_emissive"); LOC(has_base_tex, "u_has_base_tex"); LOC(base_tex, "u_base_tex");
+    LOC(has_emissive_tex, "u_has_emissive_tex"); LOC(emissive_tex, "u_emissive_tex"); LOC(tint, "u_tint");
+    LOC(alpha_mode, "u_alpha_mode"); LOC(alpha_cutoff, "u_alpha_cutoff"); LOC(camera_pos, "u_camera_pos");
+    LOC(sun_dir, "u_sun_dir"); LOC(sun_color, "u_sun_color"); LOC(sky_ambient, "u_sky_ambient");
+    LOC(ground_ambient, "u_ground_ambient"); LOC(point_count, "u_point_count"); LOC(point_pos, "u_point_pos");
+    LOC(point_color, "u_point_color"); LOC(point_range, "u_point_range"); LOC(shadow_map, "u_shadow_map");
+    LOC(shadows, "u_shadows"); LOC(shadow_texel, "u_shadow_texel"); LOC(fog_color, "u_fog_color");
+    LOC(fog_density, "u_fog_density"); LOC(enable_ambient, "u_enable_ambient");
+    LOC(enable_diffuse, "u_enable_diffuse"); LOC(enable_specular, "u_enable_specular");
+    LOC(debug_view, "u_debug_view"); LOC(znear, "u_near"); LOC(zfar, "u_far");
+#undef LOC
+}
+
+bool renderer_init(Renderer *r, const char *root)
+{
+    memset(r, 0, sizeof(*r));
+    r->prog_factory = renderer_load_program(root, "factory.vert", "factory.frag");
+    r->prog_shadow = renderer_load_program(root, "shadow.vert", "shadow.frag");
+    r->prog_lines = renderer_load_program(root, "lines.vert", "lines.frag");
+    r->prog_sky = renderer_load_program(root, "sky.vert", "sky.frag");
+    r->prog_beam = renderer_load_program(root, "inspection.vert", "inspection.frag");
+    if (!r->prog_factory || !r->prog_shadow || !r->prog_lines || !r->prog_sky || !r->prog_beam) {
+        fprintf(stderr, "[renderer] shader setup failed\n");
+        return false;
+    }
+    cache_uniforms(r);
+
+    /* Shadow map: depth texture with hardware depth comparison (sampler2DShadow). */
+    r->shadow_size = SHADOW_MAP_SIZE;
+    glGenTextures(1, &r->shadow_tex);
+    glBindTexture(GL_TEXTURE_2D, r->shadow_tex);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, r->shadow_size, r->shadow_size, 0, GL_DEPTH_COMPONENT,
+                 GL_FLOAT, NULL);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+    glGenFramebuffers(1, &r->shadow_fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, r->shadow_fbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, r->shadow_tex, 0);
+    glDrawBuffer(GL_NONE);
+    glReadBuffer(GL_NONE);
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+        fprintf(stderr, "[renderer] shadow framebuffer incomplete\n");
+        return false;
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+    glGenVertexArrays(1, &r->empty_vao);
+    glGenVertexArrays(1, &r->line_vao);
+    glGenBuffers(1, &r->line_vbo);
+    glBindVertexArray(r->line_vao);
+    glBindBuffer(GL_ARRAY_BUFFER, r->line_vbo);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(LineVertex), (void *)offsetof(LineVertex, pos));
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, sizeof(LineVertex), (void *)offsetof(LineVertex, color));
+
+    glGenVertexArrays(1, &r->beam_vao);
+    glGenBuffers(1, &r->beam_vbo);
+    glBindVertexArray(r->beam_vao);
+    glBindBuffer(GL_ARRAY_BUFFER, r->beam_vbo);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void *)0);
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void *)(3 * sizeof(float)));
+    glBindVertexArray(0);
+
+    r->settings.shadows = r->settings.ambient = r->settings.diffuse = r->settings.specular = true;
+    r->settings.show_roof = true;
+    return true;
+}
+
+void renderer_shutdown(Renderer *r)
+{
+    glDeleteProgram(r->prog_factory);
+    glDeleteProgram(r->prog_shadow);
+    glDeleteProgram(r->prog_lines);
+    glDeleteProgram(r->prog_sky);
+    glDeleteProgram(r->prog_beam);
+    glDeleteFramebuffers(1, &r->shadow_fbo);
+    glDeleteTextures(1, &r->shadow_tex);
+    glDeleteVertexArrays(1, &r->empty_vao);
+    glDeleteVertexArrays(1, &r->line_vao);
+    glDeleteBuffers(1, &r->line_vbo);
+    glDeleteVertexArrays(1, &r->beam_vao);
+    glDeleteBuffers(1, &r->beam_vbo);
+    free(r->lines[0]);
+    free(r->lines[1]);
+}
+
+void renderer_begin(Renderer *r, const Camera *cam, int vx, int vy, int vw, int vh, float time)
+{
+    r->view = cam->view;
+    r->projection = cam->projection;
+    r->view_projection = cam->view_projection;
+    r->inverse_view_projection = cam->inverse_view_projection;
+    r->camera_pos = cam->eye;
+    r->light_focus = cam->free_mode ? cam->look_target : cam->orbit.target;
+    r->znear = cam->znear;
+    r->zfar = cam->zfar;
+    r->vp_x = vx; r->vp_y = vy; r->vp_w = vw; r->vp_h = vh;
+    r->time = time;
+    r->instance_count = 0;
+    r->beam_count = 0;
+    r->line_count[0] = r->line_count[1] = 0;
+}
+
+void renderer_submit(Renderer *r, const Model *m, int mesh, Mat4 world, const float tint[4], const float *emissive,
+                     bool cast_shadow)
+{
+    if (mesh < 0 || r->instance_count >= RENDER_MAX_INSTANCES) return;
+    MeshInstance *in = &r->instances[r->instance_count++];
+    in->model = m;
+    in->mesh = mesh;
+    in->world = world;
+    for (int i = 0; i < 4; ++i) in->tint[i] = tint ? tint[i] : 1.0f;
+    in->emissive_set = emissive != NULL;
+    if (emissive) memcpy(in->emissive, emissive, sizeof(in->emissive));
+    in->cast_shadow = cast_shadow;
+}
+
+void renderer_line(Renderer *r, Vec3 a, Vec3 b, Vec4 c, bool on_top)
+{
+    int k = on_top ? 1 : 0;
+    if (r->line_count[k] + 2 > r->line_cap[k]) {
+        int cap = r->line_cap[k] ? r->line_cap[k] * 2 : 4096;
+        LineVertex *nl = realloc(r->lines[k], sizeof(LineVertex) * (size_t)cap);
+        if (!nl) return;
+        r->lines[k] = nl;
+        r->line_cap[k] = cap;
+    }
+    LineVertex *v = &r->lines[k][r->line_count[k]];
+    v[0] = (LineVertex){{a.x, a.y, a.z}, {c.x, c.y, c.z, c.w}};
+    v[1] = (LineVertex){{b.x, b.y, b.z}, {c.x, c.y, c.z, c.w}};
+    r->line_count[k] += 2;
+}
+
+void renderer_polyline(Renderer *r, const Vec3 *pts, int n, Vec4 c, bool on_top)
+{
+    for (int i = 0; i + 1 < n; ++i) renderer_line(r, pts[i], pts[i + 1], c, on_top);
+}
+
+void renderer_obb(Renderer *r, const OBB *box, Vec4 c, bool on_top)
+{
+    Vec3 p[8];
+    obb_corners(box, p);
+    static const int e[12][2] = {{0, 1}, {2, 3}, {4, 5}, {6, 7}, {0, 2}, {1, 3}, {4, 6}, {5, 7}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
+    for (int i = 0; i < 12; ++i) renderer_line(r, p[e[i][0]], p[e[i][1]], c, on_top);
+}
+
+void renderer_aabb(Renderer *r, AABB box, Vec4 c, bool on_top)
+{
+    OBB o = obb_from_aabb(box);
+    renderer_obb(r, &o, c, on_top);
+}
+
+void renderer_axes(Renderer *r, Mat4 f, float s, bool on_top)
+{
+    Vec3 o = mat4_get_translation(f);
+    renderer_line(r, o, vec3_add(o, vec3_scale(vec3_normalize(mat4_get_column3(f, 0)), s)), vec4(0.95f, 0.25f, 0.2f, 1), on_top);
+    renderer_line(r, o, vec3_add(o, vec3_scale(vec3_normalize(mat4_get_column3(f, 1)), s)), vec4(0.3f, 0.85f, 0.3f, 1), on_top);
+    renderer_line(r, o, vec3_add(o, vec3_scale(vec3_normalize(mat4_get_column3(f, 2)), s)), vec4(0.3f, 0.5f, 1.0f, 1), on_top);
+}
+
+void renderer_beam(Renderer *r, const Vec3 corners[4], Vec3 color, float intensity)
+{
+    if (r->beam_count >= RENDER_MAX_BEAMS) return;
+    Beam *b = &r->beams[r->beam_count++];
+    memcpy(b->corners, corners, sizeof(b->corners));
+    b->color = color;
+    b->intensity = intensity;
+}
+
+/* ------------------------------------------------------------------ */
+
+static void set_mat4(int loc, Mat4 m) { glUniformMatrix4fv(loc, 1, GL_FALSE, m.m); }
+
+static const Material DEFAULT_MATERIAL = {"default", {0.7f, 0.7f, 0.7f, 1.0f}, 0.0f, 0.6f, {0, 0, 0}, -1, -1,
+                                          ALPHA_OPAQUE, 0.5f, false};
+
+static const Material *material_of(const Model *m, int index)
+{
+    return (index >= 0 && index < m->material_count) ? &m->materials[index] : &DEFAULT_MATERIAL;
+}
+
+static void bind_material(Renderer *r, const Model *m, const Material *mt, const float tint[4], const float *emissive,
+                          const float uv_offset[2])
+{
+    const FactoryUniforms *u = &r->u;
+    glUniform4fv(u->base_color, 1, mt->base_color);
+    glUniform1f(u->metallic, mt->metallic);
+    glUniform1f(u->roughness, mt->roughness);
+    glUniform3fv(u->emissive, 1, emissive ? emissive : mt->emissive);
+    glUniform4fv(u->tint, 1, tint);
+    glUniform1i(u->alpha_mode, (int)mt->alpha_mode);
+    glUniform1f(u->alpha_cutoff, mt->alpha_cutoff);
+    glUniform2fv(u->uv_offset, 1, uv_offset);
+    bool has_base = mt->base_texture >= 0;
+    glUniform1i(u->has_base_tex, has_base);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, has_base ? m->textures[mt->base_texture] : 0);
+    bool has_em = mt->emissive_texture >= 0 && !emissive;
+    glUniform1i(u->has_emissive_tex, has_em);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, has_em ? m->textures[mt->emissive_texture] : 0);
+    if (mt->double_sided || mt->alpha_mode != ALPHA_OPAQUE) glDisable(GL_CULL_FACE);
+    else glEnable(GL_CULL_FACE);
+}
+
+static void draw_elements(Renderer *r, unsigned vao, int count)
+{
+    glBindVertexArray(vao);
+    glDrawElements(GL_TRIANGLES, count, GL_UNSIGNED_INT, 0);
+    r->draw_calls++;
+    r->triangles += count / 3;
+}
+
+static bool roof_hidden(const Renderer *r)
+{
+    return !r->settings.show_roof || r->camera_pos.y > RENDER_ROOF_CUTAWAY_HEIGHT;
+}
+
+/* Shadow pass: depth only, every opaque caster. */
+static void shadow_pass(Renderer *r, Model *const *models, int count)
+{
+    glBindFramebuffer(GL_FRAMEBUFFER, r->shadow_fbo);
+    glViewport(0, 0, r->shadow_size, r->shadow_size);
+    glDisable(GL_SCISSOR_TEST);
+    glClear(GL_DEPTH_BUFFER_BIT);
+    glEnable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+    glEnable(GL_POLYGON_OFFSET_FILL);
+    glPolygonOffset(2.0f, 4.0f);
+    glUseProgram(r->prog_shadow);
+    int loc_model = glGetUniformLocation(r->prog_shadow, "u_model");
+    set_mat4(glGetUniformLocation(r->prog_shadow, "u_light_view_projection"), r->light_vp);
+
+    set_mat4(loc_model, mat4_identity());
+    for (int mi = 0; mi < count; ++mi) {
+        const Model *m = models[mi];
+        for (int b = 0; b < m->batch_count; ++b) {
+            const Batch *bt = &m->batches[b];
+            if (!bt->cast_shadow || material_of(m, bt->material)->alpha_mode != ALPHA_OPAQUE) continue;
+            draw_elements(r, bt->vao, bt->index_count);
+        }
+    }
+    for (int mi = 0; mi < count; ++mi) {
+        const Model *m = models[mi];
+        for (int i = 0; i < m->node_count; ++i) {
+            const ModelNode *n = &m->nodes[i];
+            if (!n->animated || n->mesh < 0 || !n->visible || !n->cast_shadow) continue;
+            set_mat4(loc_model, n->world);
+            const Mesh *mesh = &m->meshes[n->mesh];
+            for (int p = 0; p < mesh->primitive_count; ++p) {
+                const Primitive *pr = &m->prims[mesh->first_primitive + p];
+                if (material_of(m, pr->material)->alpha_mode != ALPHA_OPAQUE) continue;
+                draw_elements(r, pr->vao, pr->index_count);
+            }
+        }
+    }
+    for (int i = 0; i < r->instance_count; ++i) {
+        const MeshInstance *in = &r->instances[i];
+        if (!in->cast_shadow) continue;
+        set_mat4(loc_model, in->world);
+        const Mesh *mesh = &in->model->meshes[in->mesh];
+        for (int p = 0; p < mesh->primitive_count; ++p)
+            draw_elements(r, in->model->prims[mesh->first_primitive + p].vao,
+                          in->model->prims[mesh->first_primitive + p].index_count);
+    }
+    glDisable(GL_POLYGON_OFFSET_FILL);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+
+static void set_frame_uniforms(Renderer *r)
+{
+    const FactoryUniforms *u = &r->u;
+    const Lighting *L = &r->lighting;
+    const RenderSettings *s = &r->settings;
+    set_mat4(u->view, r->view);
+    set_mat4(u->projection, r->projection);
+    set_mat4(u->light_vp, r->light_vp);
+    glUniform3f(u->camera_pos, r->camera_pos.x, r->camera_pos.y, r->camera_pos.z);
+    glUniform3f(u->sun_dir, L->sun_dir.x, L->sun_dir.y, L->sun_dir.z);
+    glUniform3f(u->sun_color, L->sun_color.x, L->sun_color.y, L->sun_color.z);
+    glUniform3f(u->sky_ambient, L->sky_ambient.x, L->sky_ambient.y, L->sky_ambient.z);
+    glUniform3f(u->ground_ambient, L->ground_ambient.x, L->ground_ambient.y, L->ground_ambient.z);
+    glUniform3f(u->fog_color, L->fog_color.x, L->fog_color.y, L->fog_color.z);
+    glUniform1f(u->fog_density, L->fog_density);
+    glUniform1i(u->point_count, L->point_count);
+    glUniform3fv(u->point_pos, L->point_count, &L->point_pos[0].x);
+    glUniform3fv(u->point_color, L->point_count, &L->point_color[0].x);
+    glUniform1fv(u->point_range, L->point_count, L->point_range);
+    glUniform1i(u->base_tex, 0);
+    glUniform1i(u->emissive_tex, 1);
+    glUniform1i(u->shadow_map, 2);
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, r->shadow_tex);
+    glUniform1i(u->shadows, s->shadows);
+    glUniform1f(u->shadow_texel, 1.0f / (float)r->shadow_size);
+    glUniform1i(u->enable_ambient, s->ambient);
+    glUniform1i(u->enable_diffuse, s->diffuse);
+    glUniform1i(u->enable_specular, s->specular);
+    glUniform1i(u->debug_view, s->debug_view);
+    glUniform1f(u->znear, r->znear);
+    glUniform1f(u->zfar, r->zfar);
+}
+
+/* One colour pass over everything. `transparent` selects the BLEND materials. */
+static void color_pass(Renderer *r, Model *const *models, int count, bool transparent)
+{
+    const FactoryUniforms *u = &r->u;
+    static const float ONE[4] = {1, 1, 1, 1};
+    static const float ZERO2[2] = {0, 0};
+    bool hide_roof = roof_hidden(r);
+
+    set_mat4(u->model, mat4_identity());
+    set_mat4(u->normal, mat4_identity());
+    for (int mi = 0; mi < count; ++mi) {
+        const Model *m = models[mi];
+        for (int b = 0; b < m->batch_count; ++b) {
+            const Batch *bt = &m->batches[b];
+            const Material *mt = material_of(m, bt->material);
+            if ((mt->alpha_mode == ALPHA_BLEND) != transparent || (bt->roof && hide_roof)) continue;
+            bind_material(r, m, mt, ONE, NULL, ZERO2);
+            draw_elements(r, bt->vao, bt->index_count);
+        }
+    }
+    for (int mi = 0; mi < count; ++mi) {
+        const Model *m = models[mi];
+        for (int i = 0; i < m->node_count; ++i) {
+            const ModelNode *n = &m->nodes[i];
+            if (!n->animated || n->mesh < 0 || !n->visible || (n->roof && hide_roof)) continue;
+            const Mesh *mesh = &m->meshes[n->mesh];
+            bool matrices_set = false;
+            for (int p = 0; p < mesh->primitive_count; ++p) {
+                const Primitive *pr = &m->prims[mesh->first_primitive + p];
+                const Material *mt = material_of(m, pr->material);
+                if ((mt->alpha_mode == ALPHA_BLEND) != transparent) continue;
+                if (!matrices_set) {
+                    set_mat4(u->model, n->world);
+                    set_mat4(u->normal, mat4_normal_matrix(n->world));
+                    matrices_set = true;
+                }
+                bind_material(r, m, mt, n->tint, n->emissive_set ? n->emissive : NULL, n->uv_offset);
+                draw_elements(r, pr->vao, pr->index_count);
+            }
+        }
+    }
+    for (int i = 0; i < r->instance_count; ++i) {
+        const MeshInstance *in = &r->instances[i];
+        const Mesh *mesh = &in->model->meshes[in->mesh];
+        set_mat4(u->model, in->world);
+        set_mat4(u->normal, mat4_normal_matrix(in->world));
+        for (int p = 0; p < mesh->primitive_count; ++p) {
+            const Primitive *pr = &in->model->prims[mesh->first_primitive + p];
+            const Material *mt = material_of(in->model, pr->material);
+            bool blended = mt->alpha_mode == ALPHA_BLEND || in->tint[3] < 0.999f;
+            if (blended != transparent) continue;
+            bind_material(r, in->model, mt, in->tint, in->emissive_set ? in->emissive : NULL, ZERO2);
+            draw_elements(r, pr->vao, pr->index_count);
+        }
+    }
+}
+
+static void draw_lines(Renderer *r, int k)
+{
+    if (r->line_count[k] == 0) return;
+    glUseProgram(r->prog_lines);
+    set_mat4(glGetUniformLocation(r->prog_lines, "u_view_projection"), r->view_projection);
+    glBindVertexArray(r->line_vao);
+    glBindBuffer(GL_ARRAY_BUFFER, r->line_vbo);
+    glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(sizeof(LineVertex) * (size_t)r->line_count[k]), r->lines[k],
+                 GL_STREAM_DRAW);
+    glDrawArrays(GL_LINES, 0, r->line_count[k]);
+    r->draw_calls++;
+}
+
+static void draw_beams(Renderer *r)
+{
+    if (r->beam_count == 0) return;
+    glUseProgram(r->prog_beam);
+    set_mat4(glGetUniformLocation(r->prog_beam, "u_view_projection"), r->view_projection);
+    glUniform1f(glGetUniformLocation(r->prog_beam, "u_time"), r->time);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+    glBindVertexArray(r->beam_vao);
+    glBindBuffer(GL_ARRAY_BUFFER, r->beam_vbo);
+    for (int i = 0; i < r->beam_count; ++i) {
+        const Beam *b = &r->beams[i];
+        const Vec3 *c = b->corners;
+        float v[6][5] = {
+            {c[0].x, c[0].y, c[0].z, 0, 0}, {c[1].x, c[1].y, c[1].z, 1, 0}, {c[2].x, c[2].y, c[2].z, 1, 1},
+            {c[0].x, c[0].y, c[0].z, 0, 0}, {c[2].x, c[2].y, c[2].z, 1, 1}, {c[3].x, c[3].y, c[3].z, 0, 1},
+        };
+        glBufferData(GL_ARRAY_BUFFER, sizeof(v), v, GL_STREAM_DRAW);
+        glUniform3f(glGetUniformLocation(r->prog_beam, "u_color"), b->color.x, b->color.y, b->color.z);
+        glUniform1f(glGetUniformLocation(r->prog_beam, "u_intensity"), b->intensity);
+        glDrawArrays(GL_TRIANGLES, 0, 6);
+        r->draw_calls++;
+    }
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+}
+
+void renderer_draw(Renderer *r, Model *const *models, int count)
+{
+    r->draw_calls = 0;
+    r->triangles = 0;
+    lighting_select_point_lights(&r->lighting, r->light_focus);
+    r->light_vp = lighting_light_view_projection(&r->lighting);
+    if (r->settings.shadows) shadow_pass(r, models, count);
+
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glViewport(r->vp_x, r->vp_y, r->vp_w, r->vp_h);
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(r->vp_x, r->vp_y, r->vp_w, r->vp_h);
+    glClearColor(0.12f, 0.13f, 0.14f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    /* Sky behind everything. */
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+    glUseProgram(r->prog_sky);
+    set_mat4(glGetUniformLocation(r->prog_sky, "u_inverse_view_projection"), r->inverse_view_projection);
+    glBindVertexArray(r->empty_vao);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+
+    /* Z-buffer hidden-surface removal: nearest fragment wins. */
+    glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_LESS);
+    glDepthMask(GL_TRUE);
+    glCullFace(GL_BACK);
+    glFrontFace(GL_CCW);
+    if (r->settings.wireframe) glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+    glUseProgram(r->prog_factory);
+    set_frame_uniforms(r);
+    color_pass(r, models, count, false);
+
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDepthMask(GL_FALSE);
+    glDisable(GL_CULL_FACE);
+    color_pass(r, models, count, true);
+    if (r->settings.wireframe) glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+    draw_beams(r);
+    glDepthMask(GL_TRUE);
+
+    draw_lines(r, 0);
+    glDisable(GL_DEPTH_TEST);
+    draw_lines(r, 1);
+    glDisable(GL_BLEND);
+    glDisable(GL_SCISSOR_TEST);
+    glBindVertexArray(0);
+}

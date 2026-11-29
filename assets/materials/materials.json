@@ -1,0 +1,772 @@
+[
+ {
+  "name": "M_Asphalt",
+  "base_color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.8999999761581421,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [
+   "asphalt"
+  ],
+  "uv_tile_m": 6.0
+ },
+ {
+  "name": "M_BeltRubber",
+  "base_color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.800000011920929,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [
+   "belt_rubber"
+  ],
+  "uv_tile_m": 0.5
+ },
+ {
+  "name": "M_BrushedAluminium",
+  "base_color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "metallic": 0.8999999761581421,
+  "roughness": 0.3199999928474426,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [
+   "brushed_metal"
+  ],
+  "uv_tile_m": 0.8
+ },
+ {
+  "name": "M_CapPolymer",
+  "base_color": [
+   0.8999999761581421,
+   0.8999999761581421,
+   0.8999999761581421
+  ],
+  "metallic": 0.0,
+  "roughness": 0.3499999940395355,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_Cardboard",
+  "base_color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.8500000238418579,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [
+   "cardboard"
+  ],
+  "uv_tile_m": 0.6
+ },
+ {
+  "name": "M_CastIronRaw",
+  "base_color": [
+   0.23999999463558197,
+   0.2199999988079071,
+   0.20999999344348907
+  ],
+  "metallic": 0.550000011920929,
+  "roughness": 0.7799999713897705,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_ChairFabric",
+  "base_color": [
+   0.07999999821186066,
+   0.10000000149011612,
+   0.12999999523162842
+  ],
+  "metallic": 0.0,
+  "roughness": 0.8999999761581421,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_Chrome",
+  "base_color": [
+   0.800000011920929,
+   0.8100000023841858,
+   0.8299999833106995
+  ],
+  "metallic": 1.0,
+  "roughness": 0.15000000596046448,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_ConcreteFloor",
+  "base_color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.6200000047683716,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [
+   "concrete_floor"
+  ],
+  "uv_tile_m": 4.0
+ },
+ {
+  "name": "M_ConcretePlinth",
+  "base_color": [
+   0.5,
+   0.5,
+   0.49000000953674316
+  ],
+  "metallic": 0.0,
+  "roughness": 0.8500000238418579,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_DefectScorch",
+  "base_color": [
+   0.07999999821186066,
+   0.029999999329447746,
+   0.019999999552965164
+  ],
+  "metallic": 0.0,
+  "roughness": 0.8999999761581421,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_DeskLaminate",
+  "base_color": [
+   0.30000001192092896,
+   0.3100000023841858,
+   0.3199999928474426
+  ],
+  "metallic": 0.0,
+  "roughness": 0.550000011920929,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_ElectricalCabinet",
+  "base_color": [
+   0.7200000286102295,
+   0.7300000190734863,
+   0.7099999785423279
+  ],
+  "metallic": 0.20000000298023224,
+  "roughness": 0.4000000059604645,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_EpoxyWorkZone",
+  "base_color": [
+   0.25999999046325684,
+   0.3100000023841858,
+   0.30000001192092896
+  ],
+  "metallic": 0.0,
+  "roughness": 0.3499999940395355,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_FenceMask",
+  "base_color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "metallic": 0.6000000238418579,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [
+   "fence_mesh"
+  ],
+  "uv_tile_m": 0.25
+ },
+ {
+  "name": "M_FloorPaintWhite",
+  "base_color": [
+   0.8600000143051147,
+   0.8600000143051147,
+   0.8399999737739563
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_FloorPaintYellow",
+  "base_color": [
+   0.949999988079071,
+   0.7200000286102295,
+   0.05000000074505806
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_GalvanisedSteel",
+  "base_color": [
+   0.6200000047683716,
+   0.6399999856948853,
+   0.6600000262260437
+  ],
+  "metallic": 0.8999999761581421,
+  "roughness": 0.4000000059604645,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_Glass",
+  "base_color": [
+   0.699999988079071,
+   0.8199999928474426,
+   0.8799999952316284
+  ],
+  "metallic": 0.0,
+  "roughness": 0.05000000074505806,
+  "alpha": 0.2199999988079071,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_HazardStripes",
+  "base_color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [
+   "hazard_stripes"
+  ],
+  "uv_tile_m": 0.6
+ },
+ {
+  "name": "M_InspectionCover",
+  "base_color": [
+   0.550000011920929,
+   0.75,
+   0.8500000238418579
+  ],
+  "metallic": 0.0,
+  "roughness": 0.07999999821186066,
+  "alpha": 0.30000001192092896,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_LampEmissive",
+  "base_color": [
+   1.0,
+   0.9599999785423279,
+   0.8799999952316284
+  ],
+  "metallic": 0.0,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "emission_strength": 6.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_MachineBlue",
+  "base_color": [
+   0.10000000149011612,
+   0.27000001072883606,
+   0.46000000834465027
+  ],
+  "metallic": 0.25,
+  "roughness": 0.44999998807907104,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_MachineGreyGreen",
+  "base_color": [
+   0.4000000059604645,
+   0.44999998807907104,
+   0.4399999976158142
+  ],
+  "metallic": 0.20000000298023224,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_MachineWhite",
+  "base_color": [
+   0.800000011920929,
+   0.8100000023841858,
+   0.800000011920929
+  ],
+  "metallic": 0.10000000149011612,
+  "roughness": 0.44999998807907104,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_MachinedAluminium",
+  "base_color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "metallic": 0.949999988079071,
+  "roughness": 0.2199999988079071,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [
+   "brushed_metal"
+  ],
+  "uv_tile_m": 0.4
+ },
+ {
+  "name": "M_PackagingTape",
+  "base_color": [
+   0.800000011920929,
+   0.6200000047683716,
+   0.36000001430511475
+  ],
+  "metallic": 0.0,
+  "roughness": 0.30000001192092896,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_PalletWood",
+  "base_color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.800000011920929,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [
+   "pallet_wood"
+  ],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_PipeBlue",
+  "base_color": [
+   0.10000000149011612,
+   0.30000001192092896,
+   0.6200000047683716
+  ],
+  "metallic": 0.30000001192092896,
+  "roughness": 0.4000000059604645,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_PipeRed",
+  "base_color": [
+   0.699999988079071,
+   0.10000000149011612,
+   0.07999999821186066
+  ],
+  "metallic": 0.30000001192092896,
+  "roughness": 0.4000000059604645,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_PipeYellow",
+  "base_color": [
+   0.8999999761581421,
+   0.699999988079071,
+   0.05999999865889549
+  ],
+  "metallic": 0.30000001192092896,
+  "roughness": 0.4000000059604645,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_RingLight",
+  "base_color": [
+   0.8999999761581421,
+   0.949999988079071,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.30000001192092896,
+  "alpha": 1.0,
+  "emission_strength": 4.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_RobotDarkGrey",
+  "base_color": [
+   0.1599999964237213,
+   0.17000000178813934,
+   0.18000000715255737
+  ],
+  "metallic": 0.4000000059604645,
+  "roughness": 0.41999998688697815,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_RobotOrange",
+  "base_color": [
+   0.8600000143051147,
+   0.25999999046325684,
+   0.02500000037252903
+  ],
+  "metallic": 0.15000000596046448,
+  "roughness": 0.4000000059604645,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_RollerShutter",
+  "base_color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "metallic": 0.5,
+  "roughness": 0.44999998807907104,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [
+   "roller_shutter"
+  ],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_RoofDeck",
+  "base_color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "metallic": 0.3499999940395355,
+  "roughness": 0.6000000238418579,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [
+   "roof_deck"
+  ],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_RubberBlack",
+  "base_color": [
+   0.03999999910593033,
+   0.03999999910593033,
+   0.03999999910593033
+  ],
+  "metallic": 0.0,
+  "roughness": 0.8500000238418579,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_SafetyRedPaint",
+  "base_color": [
+   0.7200000286102295,
+   0.07000000029802322,
+   0.05000000074505806
+  ],
+  "metallic": 0.10000000149011612,
+  "roughness": 0.44999998807907104,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_SafetyYellowPaint",
+  "base_color": [
+   0.9599999785423279,
+   0.7200000286102295,
+   0.03999999910593033
+  ],
+  "metallic": 0.10000000149011612,
+  "roughness": 0.44999998807907104,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_ScanLightBar",
+  "base_color": [
+   0.6000000238418579,
+   0.800000011920929,
+   1.0
+  ],
+  "metallic": 0.0,
+  "roughness": 0.30000001192092896,
+  "alpha": 1.0,
+  "emission_strength": 5.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_ScreenScadaA",
+  "base_color": [
+   0.019999999552965164,
+   0.019999999552965164,
+   0.019999999552965164
+  ],
+  "metallic": 0.0,
+  "roughness": 0.20000000298023224,
+  "alpha": 1.0,
+  "emission_strength": 1.600000023841858,
+  "textures": [
+   "screen_scada_a"
+  ],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_ScreenScadaB",
+  "base_color": [
+   0.019999999552965164,
+   0.019999999552965164,
+   0.019999999552965164
+  ],
+  "metallic": 0.0,
+  "roughness": 0.20000000298023224,
+  "alpha": 1.0,
+  "emission_strength": 1.600000023841858,
+  "textures": [
+   "screen_scada_b"
+  ],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_SensorRedLED",
+  "base_color": [
+   0.6000000238418579,
+   0.05000000074505806,
+   0.029999999329447746
+  ],
+  "metallic": 0.0,
+  "roughness": 0.30000001192092896,
+  "alpha": 1.0,
+  "emission_strength": 4.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_SignBoard",
+  "base_color": [
+   0.05999999865889549,
+   0.07999999821186066,
+   0.10000000149011612
+  ],
+  "metallic": 0.20000000298023224,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_SignText",
+  "base_color": [
+   0.9599999785423279,
+   0.9599999785423279,
+   0.9399999976158142
+  ],
+  "metallic": 0.0,
+  "roughness": 0.4000000059604645,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_SignTextYellow",
+  "base_color": [
+   0.9599999785423279,
+   0.7400000095367432,
+   0.05999999865889549
+  ],
+  "metallic": 0.0,
+  "roughness": 0.4000000059604645,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_SkylightGlass",
+  "base_color": [
+   0.7799999713897705,
+   0.8600000143051147,
+   0.9200000166893005
+  ],
+  "metallic": 0.0,
+  "roughness": 0.05000000074505806,
+  "alpha": 0.3499999940395355,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_StatusLamp",
+  "base_color": [
+   0.20000000298023224,
+   0.20000000298023224,
+   0.20000000298023224
+  ],
+  "metallic": 0.0,
+  "roughness": 0.30000001192092896,
+  "alpha": 1.0,
+  "emission_strength": 3.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_SteelDark",
+  "base_color": [
+   0.10000000149011612,
+   0.10499999672174454,
+   0.10999999940395355
+  ],
+  "metallic": 0.6000000238418579,
+  "roughness": 0.44999998807907104,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_SteelPaintedGrey",
+  "base_color": [
+   0.36000001430511475,
+   0.3799999952316284,
+   0.4000000059604645
+  ],
+  "metallic": 0.4000000059604645,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_StructuralSteelBlue",
+  "base_color": [
+   0.12999999523162842,
+   0.2199999988079071,
+   0.3400000035762787
+  ],
+  "metallic": 0.44999998807907104,
+  "roughness": 0.44999998807907104,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_ToolCabinetRed",
+  "base_color": [
+   0.6200000047683716,
+   0.07999999821186066,
+   0.05999999865889549
+  ],
+  "metallic": 0.30000001192092896,
+  "roughness": 0.4000000059604645,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WallCladding",
+  "base_color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "metallic": 0.3499999940395355,
+  "roughness": 0.550000011920929,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [
+   "wall_cladding"
+  ],
+  "uv_tile_m": 1.0
+ }
+]

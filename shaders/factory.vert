@@ -1,0 +1,28 @@
+#version 330 core
+// Main lit pass: transforms each vertex by the model, view and projection
+// matrices and passes world-space data to the fragment shader.
+layout(location = 0) in vec3 a_position;
+layout(location = 1) in vec3 a_normal;
+layout(location = 2) in vec2 a_uv;
+
+uniform mat4 u_model;
+uniform mat4 u_normal_matrix;          // inverse-transpose of u_model
+uniform mat4 u_view;
+uniform mat4 u_projection;
+uniform mat4 u_light_view_projection;  // for shadow-map lookups
+uniform vec2 u_uv_offset;              // conveyor belt scrolling
+
+out vec3 v_world;
+out vec3 v_normal;
+out vec2 v_uv;
+out vec4 v_light_clip;
+
+void main()
+{
+    vec4 world = u_model * vec4(a_position, 1.0);
+    v_world = world.xyz;
+    v_normal = mat3(u_normal_matrix) * a_normal;
+    v_uv = a_uv + u_uv_offset;
+    v_light_clip = u_light_view_projection * world;
+    gl_Position = u_projection * u_view * world;
+}
