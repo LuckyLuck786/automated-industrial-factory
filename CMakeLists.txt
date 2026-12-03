@@ -55,6 +55,7 @@ add_library(factory_core STATIC
   src/asrs.c
   src/welding.c
   src/particles.c
+  src/daylight.c # feature 11: day/night model and cascade fitting
 )
 target_include_directories(factory_core PUBLIC include)
 target_compile_options(factory_core PRIVATE ${FACTORY_WARNINGS})
@@ -66,7 +67,7 @@ endif()
 # Unit tests (CTest)
 # ---------------------------------------------------------------------------
 enable_testing()
-foreach(test_name matrix bezier collision kinematics production ssao workers tangents asrs energy welding)
+foreach(test_name matrix bezier collision kinematics production ssao workers tangents asrs energy welding daylight)
   add_executable(test_${test_name} tests/test_${test_name}.c)
   target_link_libraries(test_${test_name} PRIVATE factory_core)
   target_compile_options(test_${test_name} PRIVATE ${FACTORY_WARNINGS})
