@@ -298,6 +298,7 @@ void sim_reset(Simulation *s)
     s->counters.throughput_head = 0;
     workers_reset(&s->workers, &L->workers);
     asrs_init(&s->asrs, &L->asrs);
+    if (!overhead_init(&s->overhead, &L->overhead)) sim_log(s, EVENT_ALARM, "Overhead conveyor layout invalid");
     sim_log(s, EVENT_INFO, "System reset: seed %u, conveyor %.2f m/s", settings.seed, settings.conveyor_speed);
 }
 
@@ -1110,6 +1111,7 @@ void sim_step(Simulation *s, float dt)
         update_spawner(s, dt);
         if (s->counters.spawned > released) asrs_request_retrieval(&s->asrs);
         asrs_step(&s->asrs, dt);
+        overhead_step(&s->overhead, dt);
         update_conveyors(s, dt);
         update_cnc(s, dt);
         update_cap_feeder(s, dt);

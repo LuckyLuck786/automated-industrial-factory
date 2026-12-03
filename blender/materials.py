@@ -81,4 +81,8 @@ def build_materials(tex):
                                emission_strength=4.0)
     # AS/RS (feature 3)
     M["tote_blue"] = material("M_ToteBlue", (0.08, 0.26, 0.52), 0.0, 0.55)
+    # Overhead conveyor and finishing booth (feature 5). Frame colour is a runtime tint.
+    M["frame_steel"] = material("M_OverheadFrame", (1.0, 1.0, 1.0), 0.55, 0.45)
+    M["filter_media"] = material("M_BoothFilterMedia", (0.55, 0.56, 0.52), 0.0, 0.95)
+    M["booth_panel"] = material("M_BoothPanelWhite", (0.74, 0.75, 0.74), 0.15, 0.5)
     return M

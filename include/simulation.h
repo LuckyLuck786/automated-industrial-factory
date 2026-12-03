@@ -14,6 +14,7 @@
 #include <stdint.h>
 
 #include "asrs.h"
+#include "overhead.h"
 #include "collision.h"
 #include "conveyor.h"
 #include "production.h"
@@ -112,6 +113,7 @@ typedef struct FactoryLayout {
 
     WorkerLayout workers; /* walkway graph, schedules, cells and light curtains */
     AsrsLayout asrs; /* AS/RS high-bay store (present = false: none) */
+    OverheadLayout overhead; /* overhead conveyor (segment_count = 0: none) */
 } FactoryLayout;
 
 typedef struct {
@@ -218,6 +220,7 @@ typedef struct Simulation {
 
     Workers workers; /* people on the floor and the robots' safety speed scale */
     Asrs asrs; /* high-bay store feeding raw bins (src/asrs.c) */
+    Overhead overhead; /* power-and-free conveyor and finishing booth (src/overhead.c) */
 } Simulation;
 
 SimSettings sim_default_settings(void);

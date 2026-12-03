@@ -9,6 +9,7 @@
 
 #include "transformations.h"
 #include "ui_asrs.h"
+#include "ui_overhead.h"
 
 static const char *MODEL_FILES[MODEL_COUNT] = {"factory.glb", "machines.glb", "robot.glb", "products.glb"};
 
@@ -190,6 +191,8 @@ bool scene_load(FactoryScene *s, const char *root)
     ok = worker_rig_bind(&s->worker_rig, &s->models[MODEL_MACHINES]) && ok;
     add_zone(s, ASRS_ZONE_NAME, -1, ASRS_ZONE_PREFIX, "Label_ASRS");
     if (!asrs_scene_bind(s)) ok = false;
+    add_zone(s, OVERHEAD_ZONE_NAME, -1, OVERHEAD_ZONE_PREFIX, "Label_Finishing");
+    if (!overhead_scene_bind(s)) ok = false;
     return ok;
 }
 
@@ -291,6 +294,7 @@ bool scene_build_layout(const FactoryScene *s, FactoryLayout *L)
     }
     L->has_link_boxes = true;
     if (!asrs_scene_layout(s, &L->asrs)) ok = false;
+    if (!overhead_scene_layout(s, &L->overhead)) ok = false;
 
     const Model *pm = &s->models[MODEL_PRODUCTS];
     L->product_size = mesh_size(pm, "Product_Machined");
@@ -375,6 +379,7 @@ void scene_apply(FactoryScene *s, const Simulation *sim, float time)
                                                                                            : MACHINE_IDLE;
     set_lamp(s, s->control_lamp, overall, time);
     asrs_scene_apply(s, sim, time);
+    overhead_scene_apply(s, sim);
 
     /* Conveyors: belts scroll their UVs, rollers spin by travel / radius. */
     Model *fm = &s->models[MODEL_FACTORY];

@@ -29,6 +29,7 @@
 #include "transformations.h"
 #include "ui_workers.h"
 #include "ui_asrs.h"
+#include "ui_overhead.h"
 
 #define TOP_BAR 46.0f
 #define STATUS_BAR 26.0f
@@ -379,6 +380,8 @@ void screen_production_ui(Application *app)
         ui_text(ui, b.x + 24, b.y + 7, FONT_BODY, UI_TEXT, sc->zones[i].name);
     }
     if (ui_asrs_is_zone(sc, app->prod_zone)) ui_asrs_panel(app, ui_rect_make(ui->width - 332, TOP_BAR + 12, 320, 250));
+    else if (ui_overhead_is_zone(sc, app->prod_zone))
+        ui_overhead_panel(app, ui_rect_make(ui->width - 332, TOP_BAR + 12, 320, 250));
     else if (app->prod_zone >= 0) zone_info_panel(app, ui_rect_make(ui->width - 332, TOP_BAR + 12, 320, 250), app->prod_zone);
 
     /* Product tracking table */
@@ -649,6 +652,7 @@ static void update_capture(Application *app, float dt)
         {SCREEN_PRODUCTION, STATION_PALLETIZER, 0, "09_production_palletiser"},
         {SCREEN_ROBOT_LAB, -2, 0, "10_robot_lab_manual_ik"},
         {SCREEN_PRODUCTION, -3, 0, "11_production_asrs"},
+        {SCREEN_PRODUCTION, -4, 0, "12_production_finishing"},
     };
     const int count = (int)(sizeof(plan) / sizeof(plan[0]));
     AutoCapture *c = &app->capture;
@@ -656,6 +660,7 @@ static void update_capture(Application *app, float dt)
     if (c->timer == 0.0f) {
         if (plan[c->index].zone_station >= 0) app->prod_zone = scene_zone_for_station(&app->scene, plan[c->index].zone_station);
         if (plan[c->index].zone_station == -3) app->prod_zone = ui_asrs_zone(&app->scene);
+        if (plan[c->index].zone_station == -4) app->prod_zone = ui_overhead_zone(&app->scene);
         app->algo_page = plan[c->index].algo;
         app_set_screen(app, plan[c->index].screen);
         if (plan[c->index].screen == SCREEN_CINEMATIC) { app->shot = 2; app->shot_time = 3.0f; }
@@ -817,11 +822,16 @@ static int selftest(Application *app, float seconds)
     printf("[selftest] AS/RS: %d cycles (%d dual), avg %.1f s, stock %d, requests %d, bins out %d\n", s->asrs.cycles,
            s->asrs.cycles_by_type[ASRS_CYCLE_DUAL], asrs_average_cycle_time(&s->asrs), asrs_stock(&s->asrs),
            s->asrs.requests, s->asrs.taken + s->asrs.expired);
+    const Overhead *oh = &s->overhead;
+    printf("[selftest] Overhead: fed %d, loaded %d, coated %d, unloaded %d, shipped %d, in system %d, carriers loaded "
+           "%d of %d\n", oh->counters.fed, oh->counters.loaded, oh->counters.coated, oh->counters.unloaded,
+           oh->counters.shipped, overhead_frames_in_system(oh), overhead_loaded_count(oh), oh->carrier_count);
     for (int r = 0; r < ROBOT_COUNT; ++r)
         printf("[selftest] Robot0%d: %d cycles, collision ticks %d, IK alarm ticks %d\n", r + 1, s->robots[r].cycles,
                collisions[r], ik[r]);
     bool pass = c->completed > 0 && collisions[0] == 0 && collisions[1] == 0 && ik[0] == 0 && ik[1] == 0 &&
-                c->spawned == c->completed + c->rejected + sim_products_in_process(s);
+                c->spawned == c->completed + c->rejected + sim_products_in_process(s) &&
+                oh->counters.fed == overhead_frames_in_system(oh) + oh->counters.shipped;
     printf("[selftest] %s\n", pass ? "PASS" : "FAIL");
     return pass ? 0 : 1;
 }
