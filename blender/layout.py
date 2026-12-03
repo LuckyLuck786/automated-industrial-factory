@@ -119,3 +119,22 @@ ASRS_IN_X = ASRS_OUT_X - ASRS_BAY_PITCH     # inbound lane in the next bay west
 ASRS_PD = (-14.5, 10.7)                     # AGV contract: outbound bin waits here
 ASRS_LANE_END_Y = 10.25                     # discharge end of both lanes
 ASRS_BIN = (0.60, 0.80, 0.42)               # tote: x width, y depth, height
+# Feature 04: robotic arc-welding cell (fenced x -14.0..-7.5, y -9.5..-3.0)
+# ---------------------------------------------------------------------------
+WELD_CELL = (-14.0, -7.5, -9.5, -3.0)          # fence (x0, x1, y0, y1)
+WELD_LOAD_OPENING = (-7.05, -5.35)             # light-curtain opening in the east fence (y0, y1)
+WELD_GATE_X = -11.0                            # personnel gate in the south fence
+WELD_ROBOT = ((-11.75, -6.2), 0.0)             # Robot03 base, yaw (arm points east at J1 = 0)
+WELD_TURNTABLE = (-9.6, -6.2)                  # positioner axis
+WELD_DECK_TOP = 0.70
+WELD_DECK_RADIUS = 1.38
+WELD_FIXTURE_OFFSET = 0.90                     # fixture centres east / west of the axis
+WELD_SUPPORT_TOP = 0.82                        # frame feet rest here
+WELD_SCREEN_TOP = 2.20
+WELD_STAND = (-7.0, -6.2)                      # hand-off stand (contract with the overhead conveyor)
+WELD_STAND_TOP = 0.90
+WELD_SHUTTLE_PARK_X = -7.6                     # frame centre with the forks parked clear of the deck
+WELD_POWER_SOURCE = (-13.0, -7.6)
+WELD_FUME_COLUMN = (-13.4, -4.2)
+WELD_HOOD = (-10.5, -6.2, 2.5)                 # hood skirt bottom above the robot-side fixture
+WELD_LABEL = (-10.75, -3.3, 2.7)

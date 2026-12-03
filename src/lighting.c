@@ -46,6 +46,21 @@ void lighting_select_point_lights(Lighting *l, Vec3 focus)
         l->point_range[k] = l->lamp_range;
         l->point_count++;
     }
+    /* feature 04: the welding arc replaces the farthest selected lamp while it burns. */
+    if (l->extra_on) {
+        int k = l->point_count < LIGHT_MAX_POINT ? l->point_count++ : LIGHT_MAX_POINT - 1;
+        l->point_pos[k] = l->extra_pos;
+        l->point_color[k] = l->extra_color;
+        l->point_range[k] = l->extra_range;
+    }
+}
+
+void lighting_set_extra_light(Lighting *l, bool on, Vec3 position, Vec3 color, float range)
+{
+    l->extra_on = on;
+    l->extra_pos = position;
+    l->extra_color = color;
+    l->extra_range = range;
 }
 
 Mat4 lighting_light_view_projection(const Lighting *l)

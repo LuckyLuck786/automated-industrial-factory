@@ -141,7 +141,30 @@ def _build_meshes(M):
     return meshes
 
 
-def build_robot(prefix, location, yaw_deg, coll, M):
+TORCH_TCP = (1.605, 0.0, 1.84)  # MIG torch: wire tip 15 mm beyond the nozzle, on the J6 axis
+
+
+def _build_torch_meshes(M):
+    """Straight MIG torch on the J6 flange, wire feeder and hose package on the forearm."""
+    meshes = {}
+    b = MeshBuilder(PIVOTS["J6"])
+    b.cylinder((1.325, 0, 1.84), 0.048, 0.07, M["robot_dark"], axis="X", segments=20)   # collision sensor
+    b.cylinder((1.43, 0, 1.84), 0.022, 0.14, M["rubber"], axis="X", segments=14)        # insulated neck
+    b.cylinder((1.555, 0, 1.84), 0.017, 0.07, M["weld_copper"], axis="X", segments=16, radius2=0.012)
+    b.cylinder((1.597, 0, 1.84), 0.0012, 0.016, M["chrome"], axis="X", segments=6)      # filler wire
+    meshes["Torch"] = b.to_mesh("RobotTorchMesh")
+
+    b = MeshBuilder(PIVOTS["J4"])
+    b.box((0.70, 0, 2.03), (0.30, 0.20, 0.16), M["weld_blue"], bevel=0.01)              # wire feeder
+    b.cylinder((0.70, -0.105, 2.03), 0.07, 0.02, M["steel_dark"], axis="Y", segments=18)
+    b.cylinder_between((0.86, 0, 2.02), (1.04, 0, 1.96), 0.024, M["rubber"], segments=10)  # hose to the hollow wrist
+    b.cylinder_between((1.04, 0, 1.96), (1.12, 0, 1.92), 0.024, M["rubber"], segments=10)
+    meshes["Feeder"] = b.to_mesh("RobotWireFeederMesh")
+    return meshes
+
+
+def build_robot(prefix, location, yaw_deg, coll, M, tool="gripper"):
+    """tool: "gripper" (box gripper, RobotNN_Gripper*) or "torch" (MIG torch, RobotNN_Torch)."""
     if not _meshes:
         _meshes.update(_build_meshes(M))
     m = _meshes
@@ -161,12 +184,14 @@ def build_robot(prefix, location, yaw_deg, coll, M):
         parent, parent_pivot = obj, PIVOTS[key]
 
     j6 = joints["J6"]
-    make_object(f"{prefix}_GripperHousing", m["Housing"], coll, parent=j6)
-    for side, sign in (("Left", 1.0), ("Right", -1.0)):
-        origin = (JAW_ORIGIN[0], sign * JAW_ORIGIN[1], JAW_ORIGIN[2])
-        make_object(f"{prefix}_Gripper{side}", m["Jaw" + side], coll, location=_rel(origin, PIVOTS["J6"]),
-                    parent=j6, props={"dynamic": 1})
-    make_empty(f"{prefix}_TCP", coll, location=_rel(PIVOTS["TCP"], PIVOTS["J6"]), parent=j6)
+    if tool == "torch":
+        if "Torch" not in m:
+            m.update(_build_torch_meshes(M))
+        make_object(f"{prefix}_Torch", m["Torch"], coll, parent=j6)
+        make_object(f"{prefix}_WireFeeder", m["Feeder"], coll, parent=joints["J4"])
+        make_empty(f"{prefix}_TCP", coll, location=_rel(TORCH_TCP, PIVOTS["J6"]), parent=j6)
+    else:
+        _build_gripper(prefix, coll, m, j6)
 
     # Robot number on both sides of the turret.
     label = prefix.replace("Robot", "R")
@@ -176,3 +201,12 @@ def build_robot(prefix, location, yaw_deg, coll, M):
         make_object(f"{prefix}_Label{i}", me, coll, location=(0.05, y, 0.62 - 0.37), rotation_z=rot,
                     parent=joints["J1"])
     return base
+
+
+def _build_gripper(prefix, coll, m, j6):
+    make_object(f"{prefix}_GripperHousing", m["Housing"], coll, parent=j6)
+    for side, sign in (("Left", 1.0), ("Right", -1.0)):
+        origin = (JAW_ORIGIN[0], sign * JAW_ORIGIN[1], JAW_ORIGIN[2])
+        make_object(f"{prefix}_Gripper{side}", m["Jaw" + side], coll, location=_rel(origin, PIVOTS["J6"]),
+                    parent=j6, props={"dynamic": 1})
+    make_empty(f"{prefix}_TCP", coll, location=_rel(PIVOTS["TCP"], PIVOTS["J6"]), parent=j6)

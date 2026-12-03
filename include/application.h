@@ -16,6 +16,7 @@
 #include "renderer.h"
 #include "simulation.h"
 #include "ui.h"
+#include "ui_welding.h"
 
 struct GLFWwindow;
 
@@ -52,6 +53,7 @@ typedef struct Application {
     FactoryScene scene;
     FactoryLayout layout;
     Simulation sim;
+    WeldingView weld_view; /* feature 04: sparks and arc light */
 
     Screen screen;
     float time_scale;

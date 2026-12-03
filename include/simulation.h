@@ -14,6 +14,7 @@
 #include <stdint.h>
 
 #include "asrs.h"
+#include "welding.h"
 #include "collision.h"
 #include "conveyor.h"
 #include "energy.h"
@@ -116,6 +117,7 @@ typedef struct FactoryLayout {
     AsrsLayout asrs; /* AS/RS high-bay store (present = false: none) */
     AABB hall;          /* building floor extent: heat map grid (feature 7) */
     int high_bay_lamps; /* Lamp_* markers: lighting load of the energy model */
+    WeldingLayout welding; /* feature 04: welding cell (present = false: none) */
 } FactoryLayout;
 
 typedef struct {
@@ -224,6 +226,7 @@ typedef struct Simulation {
     Asrs asrs; /* high-bay store feeding raw bins (src/asrs.c) */
     EnergyMeter energy; /* electrical power and energy per asset (src/energy.c) */
     Heatmap heatmap;    /* floor traffic heat map (src/heatmap.c) */
+    WeldingCell welding; /* feature 04: Robot03 welding cell (src/welding.c) */
 } Simulation;
 
 SimSettings sim_default_settings(void);

@@ -357,6 +357,20 @@
   "uv_tile_m": 1.0
  },
  {
+  "name": "M_LightCurtainLED",
+  "base_color": [
+   0.05000000074505806,
+   0.5,
+   0.10000000149011612
+  ],
+  "metallic": 0.0,
+  "roughness": 0.30000001192092896,
+  "alpha": 1.0,
+  "emission_strength": 3.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
   "name": "M_MachineBlue",
   "base_color": [
    0.10000000149011612,
@@ -792,6 +806,20 @@
   "uv_tile_m": 1.0
  },
  {
+  "name": "M_TorchCopper",
+  "base_color": [
+   0.7200000286102295,
+   0.41999998688697815,
+   0.2199999988079071
+  ],
+  "metallic": 1.0,
+  "roughness": 0.30000001192092896,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
   "name": "M_ToteBlue",
   "base_color": [
    0.07999999821186066,
@@ -819,6 +847,62 @@
   "textures": [
    "wall_cladding"
   ],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WeldBead",
+  "base_color": [
+   0.30000001192092896,
+   0.30000001192092896,
+   0.3100000023841858
+  ],
+  "metallic": 0.8500000238418579,
+  "roughness": 0.550000011920929,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WeldCurtainOrange",
+  "base_color": [
+   0.949999988079071,
+   0.3799999952316284,
+   0.03999999910593033
+  ],
+  "metallic": 0.0,
+  "roughness": 0.4000000059604645,
+  "alpha": 0.550000011920929,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WeldFrameSteel",
+  "base_color": [
+   0.2199999988079071,
+   0.23000000417232513,
+   0.23999999463558197
+  ],
+  "metallic": 0.75,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_WelderBlue",
+  "base_color": [
+   0.07999999821186066,
+   0.23999999463558197,
+   0.5199999809265137
+  ],
+  "metallic": 0.30000001192092896,
+  "roughness": 0.44999998807907104,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
   "uv_tile_m": 1.0
  },
  {

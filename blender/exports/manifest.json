@@ -2516,6 +2516,11 @@
    "flags": {}
   },
   {
+   "name": "Label_Welding",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
    "name": "Lamp_00",
    "type": "EMPTY",
    "flags": {}
@@ -4286,6 +4291,26 @@
    "flags": {}
   },
   {
+   "name": "Spot_Weld_Fixture0",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Weld_Fixture1",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Weld_Stand",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Weld_Turntable",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
    "name": "Spot_Worker_Aisle_C1",
    "type": "EMPTY",
    "flags": {}
@@ -4414,6 +4439,122 @@
    "name": "Spot_Worker_Walk_South",
    "type": "EMPTY",
    "flags": {}
+  },
+  {
+   "name": "Weld_CableCover",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Weld_Curtains",
+   "type": "MESH",
+   "flags": {
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Weld_Fence_00",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Weld_Fence_01",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Weld_Fence_02",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Weld_Fence_03",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Weld_Fence_04",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Weld_Fence_05",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Weld_FloorMarkings",
+   "type": "MESH",
+   "flags": {
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Weld_FumeArm",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Weld_FumeColumn",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Weld_FumeHood",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Weld_LightCurtain",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Weld_PowerSource",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Weld_ShuttleRail",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Weld_Stand",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Weld_StandSign",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Weld_TurntableBase",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
   }
  ],
  "machines.glb": [
@@ -5527,6 +5668,108 @@
    "flags": {}
   },
   {
+   "name": "Weld_Clamp_00",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Weld_Clamp_01",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Weld_Clamp_02",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Weld_Clamp_03",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Weld_Clamp_10",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Weld_Clamp_11",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Weld_Clamp_12",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Weld_Clamp_13",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Weld_Fixture0",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Weld_Fixture1",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Weld_Screen",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Weld_Shuttle",
+   "type": "EMPTY",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Weld_ShuttleCarriage",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Weld_ShuttleFork",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Weld_Turntable",
+   "type": "EMPTY",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Weld_TurntableDeck",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
    "name": "Worker01_Chest",
    "type": "MESH",
    "flags": {}
@@ -6111,6 +6354,85 @@
    "name": "Robot02_TCP",
    "type": "EMPTY",
    "flags": {}
+  },
+  {
+   "name": "Robot03_Base",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Robot03_J1_Turret",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot03_J2_UpperArm",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot03_J3_Elbow",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot03_J4_Forearm",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot03_J5_Wrist",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot03_J6_Flange",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot03_Label0",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Robot03_Label1",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Robot03_StatusLamp",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Robot03_TCP",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Robot03_Torch",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Robot03_WireFeeder",
+   "type": "MESH",
+   "flags": {}
   }
  ],
  "products.glb": [
@@ -6137,6 +6459,81 @@
   {
    "name": "Product_Raw",
    "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Weld_Bead",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Weld_Frame",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Weld_Frame_RailBottom",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Weld_Frame_Seam0_A",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Weld_Frame_Seam0_B",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Weld_Frame_Seam1_A",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Weld_Frame_Seam1_B",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Weld_Frame_Seam2_A",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Weld_Frame_Seam2_B",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Weld_Frame_Seam3_A",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Weld_Frame_Seam3_B",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Weld_Frame_Seam4_A",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Weld_Frame_Seam4_B",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Weld_Frame_Seam5_A",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Weld_Frame_Seam5_B",
+   "type": "EMPTY",
    "flags": {}
   }
  ]

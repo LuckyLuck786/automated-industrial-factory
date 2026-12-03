@@ -81,4 +81,12 @@ def build_materials(tex):
                                emission_strength=4.0)
     # AS/RS (feature 3)
     M["tote_blue"] = material("M_ToteBlue", (0.08, 0.26, 0.52), 0.0, 0.55)
+    # Welding cell (feature 04)
+    M["weld_curtain"] = material("M_WeldCurtainOrange", (0.95, 0.38, 0.04), 0.0, 0.4, alpha=0.55)
+    M["weld_bead"] = material("M_WeldBead", (0.30, 0.30, 0.31), 0.85, 0.55)
+    M["weld_steel"] = material("M_WeldFrameSteel", (0.22, 0.23, 0.24), 0.75, 0.5)
+    M["weld_copper"] = material("M_TorchCopper", (0.72, 0.42, 0.22), 1.0, 0.3)
+    M["weld_blue"] = material("M_WelderBlue", (0.08, 0.24, 0.52), 0.3, 0.45)
+    M["weld_led_green"] = material("M_LightCurtainLED", (0.05, 0.5, 0.1), 0.0, 0.3, emission=(0.1, 1.0, 0.2),
+                                   emission_strength=3.0)
     return M

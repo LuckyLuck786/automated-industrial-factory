@@ -301,6 +301,7 @@ void sim_reset(Simulation *s)
     energy_reset(&s->energy);
     if (!heatmap_init(&s->heatmap, L->hall.min.x, L->hall.min.z, L->hall.max.x, L->hall.max.z, HEATMAP_CELL_M))
         sim_log(s, EVENT_WARNING, "Heat map disabled: layout hall extent missing or too large");
+    welding_reset(&s->welding, &L->welding, false);
     sim_log(s, EVENT_INFO, "System reset: seed %u, conveyor %.2f m/s", settings.seed, settings.conveyor_speed);
 }
 
@@ -1113,6 +1114,7 @@ void sim_step(Simulation *s, float dt)
         update_spawner(s, dt);
         if (s->counters.spawned > released) asrs_request_retrieval(&s->asrs);
         asrs_step(&s->asrs, dt);
+        welding_step(&s->welding, dt);
         update_conveyors(s, dt);
         update_cnc(s, dt);
         update_cap_feeder(s, dt);
