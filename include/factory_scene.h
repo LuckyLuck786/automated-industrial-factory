@@ -14,6 +14,7 @@
 #include "model_loader.h"
 #include "renderer.h"
 #include "simulation.h"
+#include "workers_scene.h"
 
 typedef enum { MODEL_FACTORY, MODEL_MACHINES, MODEL_ROBOTS, MODEL_PRODUCTS, MODEL_COUNT } ModelId;
 
@@ -32,6 +33,14 @@ typedef struct {
     AABB bounds;
     OrbitPose view;
 } SceneZone;
+
+/* AS/RS nodes, bound and posed by src/ui_asrs.c */
+#define ASRS_POOL_BINS (2 * ASRS_LANE_CAPACITY)
+typedef struct {
+    NodeRef mast, carriage, fork_mid, fork_top, load, lamp;
+    NodeRef bin[ASRS_SLOT_COUNT];
+    NodeRef pool[ASRS_POOL_BINS];
+} AsrsNodes;
 
 typedef struct {
     Model models[MODEL_COUNT];
@@ -58,6 +67,8 @@ typedef struct {
     SceneZone zones[SCENE_MAX_ZONES];
     int zone_count;
     AABB building;
+    WorkerRig worker_rig;
+    AsrsNodes asrs;
 } FactoryScene;
 
 bool scene_load(FactoryScene *s, const char *root_dir);

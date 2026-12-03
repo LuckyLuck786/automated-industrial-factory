@@ -10,6 +10,7 @@
 #include <string.h>
 
 #define SHADOW_MAP_SIZE 4096
+#define TEX_UNIT_NORMAL 5 /* feature 10: normal maps (units 0-2: base, emissive, shadow) */
 
 static char *read_text_file(const char *path)
 {
@@ -123,6 +124,8 @@ static void cache_uniforms(Renderer *r, FactoryVariant variant)
     LOC(fog_density, "u_fog_density"); LOC(enable_ambient, "u_enable_ambient");
     LOC(enable_diffuse, "u_enable_diffuse"); LOC(enable_specular, "u_enable_specular");
     LOC(debug_view, "u_debug_view"); LOC(znear, "u_near"); LOC(zfar, "u_far");
+    LOC(ao_tex, "u_ao_tex"); LOC(ssao, "u_ssao"); LOC(ao_viewport, "u_ao_viewport"); /* SSAO (feature 09) */
+    LOC(has_normal_tex, "u_has_normal_tex"); LOC(normal_tex, "u_normal_tex"); LOC(normal_scale, "u_normal_scale");
 #undef LOC
 }
 
@@ -164,6 +167,19 @@ bool renderer_init(Renderer *r, const char *root)
     cache_uniforms(r, FACTORY_OPAQUE);
     cache_uniforms(r, FACTORY_ALPHA_TEST);
 
+    /* SSAO (feature 09): prepass variants of the factory program plus its own passes. */
+    r->prog_factory[FACTORY_SSAO_PREPASS] = renderer_load_program(root, "ssao_prepass.vert", "ssao_prepass.frag");
+    r->prog_factory[FACTORY_SSAO_PREPASS_ALPHA_TEST] =
+        load_program_defines(root, "ssao_prepass.vert", "ssao_prepass.frag", "#define ALPHA_TEST");
+    if (!r->prog_factory[FACTORY_SSAO_PREPASS] || !r->prog_factory[FACTORY_SSAO_PREPASS_ALPHA_TEST] ||
+        !ssao_init(&r->ssao, root)) {
+        fprintf(stderr, "[renderer] SSAO setup failed\n");
+        return false;
+    }
+    cache_uniforms(r, FACTORY_SSAO_PREPASS);
+    cache_uniforms(r, FACTORY_SSAO_PREPASS_ALPHA_TEST);
+    r->settings.ssao = true;
+
     /* Shadow map (sampled with hardware depth comparison, sampler2DShadow) and the
      * static-caster cache it is refreshed from each frame. 16-bit depth: the light
      * box is about 65 m deep, so one step is 1 mm, well below the shadow bias. */
@@ -193,9 +209,11 @@ bool renderer_init(Renderer *r, const char *root)
     glBindVertexArray(0);
 
     glGenQueries(RENDER_PASS_COUNT, r->pass_query);
+    if (!post_init(&r->post, root)) return false; /* feature 10 */
 
     r->settings.shadows = r->settings.ambient = r->settings.diffuse = r->settings.specular = true;
     r->settings.show_roof = true;
+    r->settings.normal_maps = r->settings.bloom = r->settings.reflections = true; /* feature 10 */
     return true;
 }
 
@@ -203,6 +221,9 @@ void renderer_shutdown(Renderer *r)
 {
     glDeleteProgram(r->prog_factory[FACTORY_OPAQUE]);
     glDeleteProgram(r->prog_factory[FACTORY_ALPHA_TEST]);
+    glDeleteProgram(r->prog_factory[FACTORY_SSAO_PREPASS]); /* SSAO (feature 09) */
+    glDeleteProgram(r->prog_factory[FACTORY_SSAO_PREPASS_ALPHA_TEST]);
+    ssao_shutdown(&r->ssao);
     glDeleteProgram(r->prog_shadow);
     glDeleteProgram(r->prog_lines);
     glDeleteProgram(r->prog_sky);
@@ -217,6 +238,7 @@ void renderer_shutdown(Renderer *r)
     glDeleteVertexArrays(1, &r->beam_vao);
     glDeleteBuffers(1, &r->beam_vbo);
     glDeleteQueries(RENDER_PASS_COUNT, r->pass_query);
+    post_shutdown(&r->post); /* feature 10 */
     free(r->lines[0]);
     free(r->lines[1]);
 }
@@ -313,7 +335,7 @@ void renderer_beam(Renderer *r, const Vec3 corners[4], Vec3 color, float intensi
 static void set_mat4(int loc, Mat4 m) { glUniformMatrix4fv(loc, 1, GL_FALSE, m.m); }
 
 static const Material DEFAULT_MATERIAL = {"default", {0.7f, 0.7f, 0.7f, 1.0f}, 0.0f, 0.6f, {0, 0, 0}, -1, -1,
-                                          ALPHA_OPAQUE, 0.5f, false};
+                                          -1, 1.0f, ALPHA_OPAQUE, 0.5f, false};
 
 static const Material *material_of(const Model *m, int index)
 {
@@ -339,6 +361,14 @@ static void bind_material(Renderer *r, const Model *m, const Material *mt, const
     glUniform1i(u->has_emissive_tex, has_em);
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, has_em ? m->textures[mt->emissive_texture] : 0);
+    /* feature 10: normal map, only bound for materials that have one */
+    bool has_nrm = mt->normal_texture >= 0 && r->settings.normal_maps;
+    glUniform1i(u->has_normal_tex, has_nrm);
+    if (has_nrm) {
+        glUniform1f(u->normal_scale, mt->normal_scale);
+        glActiveTexture(GL_TEXTURE0 + TEX_UNIT_NORMAL);
+        glBindTexture(GL_TEXTURE_2D, m->textures[mt->normal_texture]);
+    }
     if (mt->double_sided || mt->alpha_mode != ALPHA_OPAQUE) glDisable(GL_CULL_FACE);
     else glEnable(GL_CULL_FACE);
 }
@@ -449,6 +479,7 @@ static void use_factory_program(Renderer *r, FactoryVariant variant)
     glUniform1i(u->base_tex, 0);
     glUniform1i(u->emissive_tex, 1);
     glUniform1i(u->shadow_map, 2);
+    glUniform1i(u->normal_tex, TEX_UNIT_NORMAL); /* feature 10 */
     glActiveTexture(GL_TEXTURE2);
     glBindTexture(GL_TEXTURE_2D, r->shadow_tex);
     glUniform1i(u->shadows, s->shadows);
@@ -459,6 +490,15 @@ static void use_factory_program(Renderer *r, FactoryVariant variant)
     glUniform1i(u->debug_view, s->debug_view);
     glUniform1f(u->znear, r->znear);
     glUniform1f(u->zfar, r->zfar);
+
+    /* SSAO (feature 09): blurred half-resolution AO covering the 3D viewport. */
+    bool ao = s->ssao && r->ssao.width > 0;
+    glUniform1i(u->ssao, ao);
+    glUniform1i(u->ao_tex, RENDER_AO_TEXTURE_UNIT);
+    /* The main pass draws into the viewport-sized HDR target (feature 10), origin (0, 0). */
+    glUniform4f(u->ao_viewport, 0.0f, 0.0f, 1.0f / (float)r->vp_w, 1.0f / (float)r->vp_h);
+    glActiveTexture(GL_TEXTURE0 + RENDER_AO_TEXTURE_UNIT);
+    glBindTexture(GL_TEXTURE_2D, ao ? ssao_result(&r->ssao) : 0);
 }
 
 typedef enum { DRAW_OPAQUE, DRAW_ALPHA_TEST, DRAW_BLEND } DrawClass;
@@ -590,15 +630,31 @@ void renderer_draw_shadows(Renderer *r, Model *const *models, int count)
     renderer_pass_end(r);
 }
 
+/* ---- SSAO (feature 09) ------------------------------------------------
+ * The prepass is the ordinary colour pass with the prepass shader variants
+ * bound, so it covers exactly what the main pass draws as opaque or
+ * alpha-tested (static batches, animated nodes, instances, roof cut-away). */
+void renderer_draw_ssao(Renderer *r, Model *const *models, int count)
+{
+    renderer_pass_begin(r, RENDER_PASS_SSAO);
+    if (r->settings.ssao && ssao_begin_prepass(&r->ssao, r->vp_w, r->vp_h)) {
+        use_factory_program(r, FACTORY_SSAO_PREPASS);
+        color_pass(r, models, count, DRAW_OPAQUE);
+        use_factory_program(r, FACTORY_SSAO_PREPASS_ALPHA_TEST);
+        color_pass(r, models, count, DRAW_ALPHA_TEST);
+        ssao_compute(&r->ssao, r->projection);
+    }
+    renderer_pass_end(r);
+}
+
 void renderer_draw(Renderer *r, Model *const *models, int count)
 {
     renderer_pass_begin(r, RENDER_PASS_OPAQUE);
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    glViewport(r->vp_x, r->vp_y, r->vp_w, r->vp_h);
-    glEnable(GL_SCISSOR_TEST);
-    glScissor(r->vp_x, r->vp_y, r->vp_w, r->vp_h);
-    glClearColor(0.12f, 0.13f, 0.14f, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    /* feature 10: draw into the off-screen multisampled HDR target (viewport sized) */
+    if (!post_begin_scene(&r->post, r->vp_w, r->vp_h)) {
+        renderer_pass_end(r);
+        return;
+    }
 
     /* Sky behind everything. */
     glDisable(GL_DEPTH_TEST);
@@ -626,6 +682,7 @@ void renderer_draw(Renderer *r, Model *const *models, int count)
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(GL_FALSE);
     glDisable(GL_CULL_FACE);
+    glUniform1i(r->u[r->variant].ssao, 0); /* SSAO (feature 09): AO texture holds the surface behind glass */
     color_pass(r, models, count, DRAW_BLEND); /* alpha-test variant, cutoff 0 unless MASK */
     if (r->settings.wireframe) glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     draw_beams(r);
@@ -633,9 +690,27 @@ void renderer_draw(Renderer *r, Model *const *models, int count)
 
     draw_lines(r, 0);
     glDisable(GL_DEPTH_TEST);
+    glDisable(GL_BLEND);
+    glBindVertexArray(0);
+    /* feature 10: resolve, floor reflections and bloom, all before the window clear */
+    PostFrame pf = {r->settings.debug_view == 0, r->settings.bloom, r->settings.reflections, r->view, r->projection};
+    post_end_scene(&r->post, &pf);
+    renderer_pass_end(r);
+}
+
+/* feature 10: tone-mapped composite into the window viewport, then on-top lines. */
+void renderer_composite(Renderer *r)
+{
+    /* Not timed separately: one full-screen pass (--bench "blend" includes the post passes). */
+    glViewport(r->vp_x, r->vp_y, r->vp_w, r->vp_h);
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(r->vp_x, r->vp_y, r->vp_w, r->vp_h);
+    PostFrame pf = {r->settings.debug_view == 0, r->settings.bloom, r->settings.reflections, r->view, r->projection};
+    post_composite(&r->post, &pf);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     draw_lines(r, 1);
     glDisable(GL_BLEND);
     glDisable(GL_SCISSOR_TEST);
     glBindVertexArray(0);
-    renderer_pass_end(r);
 }

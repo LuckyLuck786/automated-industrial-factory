@@ -60,6 +60,65 @@ STATION_LABELS = {
 }
 
 # ---------------------------------------------------------------------------
+# Feature 2: workers. Walkway graph nodes (exported as Spot_Worker_<name>
+# markers on the floor) and the light curtains across the robot-cell gates.
+# Routes and schedules over these nodes live in src/workers.c.
+# ---------------------------------------------------------------------------
+WORKER_WAYPOINTS = {
+    "Op_Door": (-16.4, -10.3),        # outside the control-room glazing, by the e-stop panel
+    "Walk_South": (-16.0, -9.2),      # north-south walkway x -17..-15
+    "Walk_Junction": (-16.0, -11.3),
+    "Aisle_West": (-16.0, 1.1),       # main aisle, north lane (columns at y = 0)
+    "Aisle_C1": (-13.5, 1.1),
+    "Line_C1": (-13.5, 4.6),          # operator check point south of infeed C1
+    "Aisle_Cell01": (-8.0, 1.1),
+    "Gate01": (-8.0, 2.9),            # wait here for the Robot 01 protective stop
+    "Cell01_Work": (-8.0, 4.4),
+    "Aisle_Cell02": (4.0, 1.1),
+    "Gate02": (4.0, 2.9),
+    "Cell02_Work": (4.0, 4.4),
+    "Aisle_Inspect": (9.0, 1.1),
+    "Inspect": (9.0, 4.4),
+    "Aisle_Sort": (12.5, 1.1),
+    "Sort": (12.5, 4.4),
+    "Aisle_East": (14.2, 1.1),
+    "Pack": (14.9, -1.0),
+    "Pallet_West": (15.0, -7.4),
+    "Maint_South": (-6.6, -11.3),
+    "Maint_Entry": (-6.6, -15.15),
+    "Maint_Bench": (-4.4, -15.15),
+}
+# Light curtain emitter (A) and receiver (B) inside the south gate openings.
+LIGHT_CURTAINS = {
+    "01": ((-8.36, 3.7), (-7.64, 3.7)),
+    "02": ((3.64, 3.7), (4.36, 3.7)),
+}
+LIGHT_CURTAIN_HEIGHT = (0.15, 1.75)
+# Where each worker model stands in the .blend (the simulation moves them).
+WORKER_START = {"Worker01": "Op_Door", "Worker02": "Maint_Bench", "Worker03": "Inspect", "Worker04": "Aisle_West"}
+# --------------------------------------------------------------------------
+# AS/RS high-bay store (feature 3): one stacker-crane aisle along X between a
+# south and a north single-deep rack row; P&D lanes through the south row.
+# --------------------------------------------------------------------------
+ASRS_AREA = (-18.0, -11.0, 11.0, 15.0)      # x0, x1, y0, y1
+ASRS_BAYS = 7
+ASRS_LEVELS = 6
+ASRS_BAY_PITCH = 0.85
+ASRS_BAY0_X = -14.5 - 3 * ASRS_BAY_PITCH    # bay 3 is the outbound P&D bay at x = -14.5
+ASRS_LEVEL0 = 1.40                          # seat (bin bottom) of the lowest storage level
+ASRS_LEVEL_PITCH = 0.75
+ASRS_AISLE_Y = 13.0
+ASRS_SOUTH_ROW = (11.15, 12.35)             # rack frame back, aisle face
+ASRS_NORTH_ROW = (13.65, 14.85)             # aisle face, rack frame back
+ASRS_SLOT_Y = (11.75, 14.25)                # bin centre depth: south, north
+ASRS_RACK_TOP = 5.90
+ASRS_RAIL_X = (-17.9, -11.1)                # floor and top guide rail ends
+ASRS_LANE_TOP = 0.75                        # P&D roller top = bin bottom
+ASRS_OUT_X = -14.5                          # outbound lane (AGV pick-up)
+ASRS_IN_X = ASRS_OUT_X - ASRS_BAY_PITCH     # inbound lane in the next bay west
+ASRS_PD = (-14.5, 10.7)                     # AGV contract: outbound bin waits here
+ASRS_LANE_END_Y = 10.25                     # discharge end of both lanes
+ASRS_BIN = (0.60, 0.80, 0.42)               # tote: x width, y depth, height
 # Feature 04: robotic arc-welding cell (fenced x -14.0..-7.5, y -9.5..-3.0)
 # ---------------------------------------------------------------------------
 WELD_CELL = (-14.0, -7.5, -9.5, -3.0)          # fence (x0, x1, y0, y1)

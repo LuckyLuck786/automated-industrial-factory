@@ -27,6 +27,8 @@
 
 #include "stb_image_write.h"
 #include "transformations.h"
+#include "ui_workers.h"
+#include "ui_asrs.h"
 
 #define TOP_BAR 46.0f
 #define STATUS_BAR 26.0f
@@ -352,6 +354,7 @@ void screen_overview_ui(Application *app)
 
     if (app->selected_zone >= 0)
         zone_info_panel(app, ui_rect_make(ui->width - 312, TOP_BAR + 12, 300, 250), app->selected_zone);
+    ui_workers_panel(app, ui_rect_make(12, p.y + p.h + 10, 300, 214));
 }
 
 /* ------------------------------------------------------------------ */
@@ -375,7 +378,8 @@ void screen_production_ui(Application *app)
         if (sc->zones[i].station >= 0) ui_lamp(ui, b.x + 12, b.y + 14, state_color(s->station[sc->zones[i].station].state));
         ui_text(ui, b.x + 24, b.y + 7, FONT_BODY, UI_TEXT, sc->zones[i].name);
     }
-    if (app->prod_zone >= 0) zone_info_panel(app, ui_rect_make(ui->width - 332, TOP_BAR + 12, 320, 250), app->prod_zone);
+    if (ui_asrs_is_zone(sc, app->prod_zone)) ui_asrs_panel(app, ui_rect_make(ui->width - 332, TOP_BAR + 12, 320, 250));
+    else if (app->prod_zone >= 0) zone_info_panel(app, ui_rect_make(ui->width - 332, TOP_BAR + 12, 320, 250), app->prod_zone);
 
     /* Product tracking table */
     Rect t = ui_rect_make(ui->width - 332, TOP_BAR + 274, 320, 330);
@@ -644,12 +648,14 @@ static void update_capture(Application *app, float dt)
         {SCREEN_ALGORITHMS, -1, 6, "08_algorithms_clipping"},
         {SCREEN_PRODUCTION, STATION_PALLETIZER, 0, "09_production_palletiser"},
         {SCREEN_ROBOT_LAB, -2, 0, "10_robot_lab_manual_ik"},
+        {SCREEN_PRODUCTION, -3, 0, "11_production_asrs"},
     };
     const int count = (int)(sizeof(plan) / sizeof(plan[0]));
     AutoCapture *c = &app->capture;
     if (c->screen < 0) return;
     if (c->timer == 0.0f) {
         if (plan[c->index].zone_station >= 0) app->prod_zone = scene_zone_for_station(&app->scene, plan[c->index].zone_station);
+        if (plan[c->index].zone_station == -3) app->prod_zone = ui_asrs_zone(&app->scene);
         app->algo_page = plan[c->index].algo;
         app_set_screen(app, plan[c->index].screen);
         if (plan[c->index].screen == SCREEN_CINEMATIC) { app->shot = 2; app->shot_time = 3.0f; }
@@ -732,11 +738,14 @@ static void frame(Application *app, float dt)
     if (app->screen == SCREEN_ROBOT_LAB) screen_robot_lab_overlay(app);
     if (app->screen == SCREEN_ALGORITHMS) screen_algorithms_overlay(app);
     renderer_draw_shadows(r, scene_model_list(&app->scene), MODEL_COUNT - 1);
+    renderer_draw_ssao(r, scene_model_list(&app->scene), MODEL_COUNT - 1); /* SSAO (feature 09) */
+    renderer_draw(r, scene_model_list(&app->scene), MODEL_COUNT - 1); /* feature 10: off-screen HDR + post */
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glViewport(0, 0, app->fb_w, app->fb_h);
     glDisable(GL_SCISSOR_TEST);
     glClearColor(UI_BG.r, UI_BG.g, UI_BG.b, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    renderer_draw(r, scene_model_list(&app->scene), MODEL_COUNT - 1);
+    renderer_composite(r); /* feature 10: tone-mapped scene into the 3D viewport */
 
     /* 3. interface on top */
     renderer_pass_begin(r, RENDER_PASS_UI);
@@ -805,6 +814,9 @@ static int selftest(Application *app, float seconds)
     printf("[selftest] %.0f s simulated: released %d, completed %d, rejected %d, in process %d, pallets %d, "
            "rate %.2f/min\n", seconds, c->spawned, c->completed, c->rejected, sim_products_in_process(s),
            c->pallets_shipped, sim_production_rate(s));
+    printf("[selftest] AS/RS: %d cycles (%d dual), avg %.1f s, stock %d, requests %d, bins out %d\n", s->asrs.cycles,
+           s->asrs.cycles_by_type[ASRS_CYCLE_DUAL], asrs_average_cycle_time(&s->asrs), asrs_stock(&s->asrs),
+           s->asrs.requests, s->asrs.taken + s->asrs.expired);
     for (int r = 0; r < ROBOT_COUNT; ++r)
         printf("[selftest] Robot0%d: %d cycles, collision ticks %d, IK alarm ticks %d\n", r + 1, s->robots[r].cycles,
                collisions[r], ik[r]);
@@ -863,7 +875,7 @@ static int bench(Application *app)
         {SCREEN_DASHBOARD, -1, "dashboard"},
         {SCREEN_CINEMATIC, -1, "cinematic"},
     };
-    static const char *pass_name[RENDER_PASS_COUNT] = {"shadow", "opaque", "blend", "ui"};
+    static const char *pass_name[RENDER_PASS_COUNT] = {"shadow", "opaque", "blend", "ui", "ssao"};
     const int view_count = (int)(sizeof(views) / sizeof(views[0]));
     printf("[bench] framebuffer %dx%d, vsync off, %d frames per view (GPU ms from %d profiled frames)\n",
            app->fb_w, app->fb_h, BENCH_THROUGHPUT_FRAMES, BENCH_PROFILE_FRAMES);
@@ -916,7 +928,7 @@ int app_run(const AppOptions *opt)
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
-    glfwWindowHint(GLFW_SAMPLES, 4);
+    glfwWindowHint(GLFW_SAMPLES, 0); /* feature 10: the scene target is multisampled, not the window */
     if (opt->selftest_seconds > 0) glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
     app.window = glfwCreateWindow(opt->width, opt->height, "Automated Industrial Factory - C / OpenGL", NULL, NULL);
     if (!app.window) {
