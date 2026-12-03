@@ -650,6 +650,7 @@ static void update_capture(Application *app, float dt)
         {SCREEN_PRODUCTION, STATION_PALLETIZER, 0, "09_production_palletiser"},
         {SCREEN_ROBOT_LAB, -2, 0, "10_robot_lab_manual_ik"},
         {SCREEN_PRODUCTION, -3, 0, "11_production_asrs"},
+        {SCREEN_DASHBOARD, -4, 0, "12_dashboard_oee"},
     };
     const int count = (int)(sizeof(plan) / sizeof(plan[0]));
     AutoCapture *c = &app->capture;
@@ -662,6 +663,7 @@ static void update_capture(Application *app, float dt)
         if (plan[c->index].screen == SCREEN_CINEMATIC) { app->shot = 2; app->shot_time = 3.0f; }
         if (plan[c->index].screen == SCREEN_OVERVIEW) app->selected_zone = scene_zone_for_station(&app->scene, STATION_CNC);
         if (plan[c->index].zone_station == -2) screen_robot_lab_demo_move(app);
+        app->dash_page = plan[c->index].zone_station == -4 ? DASH_OEE : DASH_LINE;
     }
     c->timer += dt;
     if (c->timer > 2.2f) {
@@ -834,14 +836,6 @@ static int selftest(Application *app, float seconds)
         printf("[selftest] OEE line %.1f%% (A %.1f%% P %.1f%% Q %.1f%%), work orders %d, services %d, breakdowns %d\n",
                100.0f * lo.oee, 100.0f * lo.availability, 100.0f * lo.performance, 100.0f * lo.quality,
                mt->order_count, services, breakdowns);
-        for (int i = 0; i < STATION_COUNT && getenv("OEE_DEBUG"); ++i) {
-            OeeAccum a = oee_station_accum(s, i, false);
-            printf("  %-22s run %.0f cycles %.0f -> %.2f s/cycle\n", sim_station_name((StationId)i), a.run, a.total,
-                   a.total > 0 ? a.run / a.total : 0.0);
-        }
-        for (int a = 0; a < ASSET_COUNT && getenv("OEE_DEBUG"); ++a)
-            printf("  %-22s wear %.2f vib %.2f T %.1f RUL %.0f\n", maint_asset_name((AssetId)a), mt->asset[a].wear,
-                   mt->asset[a].vibration, mt->asset[a].temperature, mt->asset[a].rul);
     }
     printf("[selftest] %s\n", pass ? "PASS" : "FAIL");
     return pass ? 0 : 1;
