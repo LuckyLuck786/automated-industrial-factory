@@ -278,6 +278,11 @@ bool agv_roadmap_validate(const AgvRoadmap *m, const AABB *obstacles, const char
             Bezier3 bz = agv_corner_fillet(c, din, dout, fillet_cut(in->length, out->length));
             for (int o = 0; o < obstacle_count; ++o) {
                 if (obstacles[o].min.y >= AGV_ENVELOPE_HEIGHT || box_contains_xz(obstacles[o], c)) continue;
+                const AgvNode *ends[2] = {&m->nodes[in->from], &m->nodes[out->to]};
+                bool served = false; /* same exemption as the lanes: the machine served at a handoff spot */
+                for (int e = 0; e < 2; ++e)
+                    if (is_handoff(ends[e]->kind) && box_contains_xz(obstacles[o], ends[e]->pos)) served = true;
+                if (served) continue;
                 AABB box = obstacles[o];
                 box.min.x -= g->half_width; box.min.z -= g->half_width;
                 box.max.x += g->half_width; box.max.z += g->half_width;

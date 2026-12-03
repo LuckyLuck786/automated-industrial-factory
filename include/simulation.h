@@ -13,6 +13,7 @@
 
 #include <stdint.h>
 
+#include "agv.h"
 #include "collision.h"
 #include "conveyor.h"
 #include "production.h"
@@ -107,6 +108,8 @@ typedef struct FactoryLayout {
     AABB obstacles[SIM_MAX_OBSTACLES];
     char obstacle_name[SIM_MAX_OBSTACLES][32];
     int obstacle_count;
+
+    AgvRoadmap agv_map; /* empty: no AGV fleet (palletiser exchanges pallets by itself) */
 } FactoryLayout;
 
 typedef struct {
@@ -210,6 +213,8 @@ typedef struct Simulation {
     SimEvent events[SIM_EVENT_CAPACITY];
     int event_head, event_count;
     unsigned alarms;
+
+    AgvFleet agv;
 } Simulation;
 
 SimSettings sim_default_settings(void);

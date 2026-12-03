@@ -104,6 +104,8 @@ if(FACTORY_BUILD_APP)
     src/ui.c
     src/model_loader.c
     src/factory_scene.c
+    src/agv_scene.c
+    src/ui_agv.c
   )
   target_link_libraries(factory PRIVATE factory_core factory_third_party glad glfw)
   target_compile_options(factory PRIVATE ${FACTORY_WARNINGS})

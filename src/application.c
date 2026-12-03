@@ -27,6 +27,7 @@
 
 #include "stb_image_write.h"
 #include "transformations.h"
+#include "ui_agv.h"
 
 #define TOP_BAR 46.0f
 #define STATUS_BAR 26.0f
@@ -247,6 +248,10 @@ static void zone_info_panel(Application *app, Rect r, int zone)
 {
     UI *ui = &app->ui;
     const SceneZone *z = &app->scene.zones[zone];
+    if (strcmp(z->prefix, AGV_ZONE_PREFIX) == 0) {
+        ui_agv_panel(ui, r, &app->sim.agv);
+        return;
+    }
     ui_panel(ui, r, z->name);
     float y = r.y + 34;
     if (z->station >= 0) {
@@ -581,6 +586,7 @@ static void draw_debug(Application *app)
     Renderer *r = &app->renderer;
     const FactoryLayout *L = &app->sim.layout;
     for (int i = 0; i < L->obstacle_count; ++i) renderer_aabb(r, L->obstacles[i], vec4(0.6f, 0.6f, 0.65f, 0.6f), false);
+    agv_scene_debug(&app->sim, r);
     for (int k = 0; k < ROBOT_COUNT; ++k) {
         const Robot *rb = &app->sim.robots[k];
         for (int l = 0; l < ROBOT_LINK_COUNT; ++l)

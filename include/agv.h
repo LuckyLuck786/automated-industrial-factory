@@ -60,6 +60,7 @@
 #define AGV_ENVELOPE_HEIGHT 1.3f     /* m: obstacles lower than this block the lanes */
 
 /* Battery (fraction of capacity). */
+#define AGV_INITIAL_BATTERY {0.92f, 0.66f, 0.41f}
 #define AGV_DRAIN_PER_METRE 0.0012f
 #define AGV_DRAIN_PER_LIFT 0.003f
 #define AGV_DRAIN_IDLE 0.00008f      /* per second */

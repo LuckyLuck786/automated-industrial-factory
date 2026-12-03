@@ -297,6 +297,8 @@ void sim_reset(Simulation *s)
 
     s->counters.throughput_head = 0;
     sim_log(s, EVENT_INFO, "System reset: seed %u, conveyor %.2f m/s", settings.seed, settings.conveyor_speed);
+    const float agv_battery[AGV_COUNT] = AGV_INITIAL_BATTERY;
+    if (!agv_fleet_reset(&s->agv, &L->agv_map, agv_battery)) sim_log(s, EVENT_ALARM, "AGV fleet disabled: invalid roadmap");
 }
 
 static void update_alarms(Simulation *s);
@@ -368,6 +370,7 @@ static void update_spawner(Simulation *s, float dt)
     s->counters.spawned++;
     s->spawn_timer = 0.0f;
     sim_log(s, EVENT_INFO, "%s %s released from raw storage", pid(p), product_category_name(p->category));
+    agv_request_raw_run(&s->agv);
 }
 
 static void update_conveyors(Simulation *s, float dt)
@@ -980,17 +983,25 @@ static void update_palletizer(Simulation *s, float dt)
             st->phase = PAL_EXCHANGE;
             st->timer = 0.0f;
             sim_log(s, EVENT_INFO, "Pallet full: exchanging pallet");
+            agv_pallet_full(&s->agv, s->pallet_fill);
         } else {
             st->phase = PAL_IDLE;
         }
         break;
     case PAL_EXCHANGE:
+        /* With AGVs the full pallet leaves when an AGV lifts it; the next pallet
+         * starts once the spot is clear and an empty pallet is on the stand. */
+        if (s->agv.active && s->pallet_fill == 0) {
+            if (agv_pallet_spot(&s->agv) == AGV_SPOT_FILLING) st->phase = PAL_IDLE;
+            break;
+        }
+        if (s->agv.active && agv_pallet_spot(&s->agv) == AGV_SPOT_FULL) break;
         for (int i = 0; i < SIM_MAX_PRODUCTS; ++i)
             if (s->products[i].active && s->products[i].holder == HOLDER_PALLET) s->products[i].active = false;
         s->pallet_fill = 0;
         s->counters.pallets_shipped++;
         sim_log(s, EVENT_INFO, "Pallet %d shipped to finished goods", s->counters.pallets_shipped);
-        st->phase = PAL_IDLE;
+        if (!s->agv.active) st->phase = PAL_IDLE;
         break;
     default: break;
     }
@@ -1112,6 +1123,9 @@ void sim_step(Simulation *s, float dt)
         update_sorter(s, dt);
         update_packaging(s, dt);
         update_palletizer(s, dt);
+        agv_step(&s->agv, dt);
+        AgvEvent ev;
+        while (agv_pop_event(&s->agv, &ev)) sim_log(s, (EventSeverity)ev.severity, "%s", ev.text);
 
         SimCounters *c = &s->counters;
         c->bin_timer += dt;

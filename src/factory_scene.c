@@ -186,6 +186,8 @@ bool scene_load(FactoryScene *s, const char *root)
     add_zone(s, "Finished Goods", -1, "Finished_", "Label_FinishedGoods");
     add_zone(s, "Control Room", -1, "ControlRoom_", "Label_ControlRoom");
     add_zone(s, "Maintenance", -1, "Maintenance_", "Label_Maintenance");
+    if (!agv_scene_bind(s)) ok = false;
+    add_zone(s, AGV_ZONE_NAME, -1, AGV_ZONE_PREFIX, NULL);
     return ok;
 }
 
@@ -305,6 +307,7 @@ bool scene_build_layout(const FactoryScene *s, FactoryLayout *L)
     }
     printf("[scene] layout: %d obstacles, product %.2fx%.2fx%.2f m, carton %.2fx%.2fx%.2f m\n", L->obstacle_count,
            L->product_size.x, L->product_size.y, L->product_size.z, L->box_size.x, L->box_size.y, L->box_size.z);
+    if (!agv_scene_layout(s, L)) ok = false;
     return ok;
 }
 
@@ -368,6 +371,7 @@ void scene_apply(FactoryScene *s, const Simulation *sim, float time)
     MachineState overall = sim->run == SIM_ESTOP ? MACHINE_STOPPED : sim->run == SIM_RUNNING ? MACHINE_WORKING
                                                                                            : MACHINE_IDLE;
     set_lamp(s, s->control_lamp, overall, time);
+    agv_scene_apply(s, sim, time);
 
     /* Conveyors: belts scroll their UVs, rollers spin by travel / radius. */
     Model *fm = &s->models[MODEL_FACTORY];
@@ -417,6 +421,7 @@ void scene_submit_products(const FactoryScene *s, const Simulation *sim, Rendere
         scene_category_color(sim->anim.cap_category, cap);
         renderer_submit(r, pm, s->mesh_cap, sim->anim.cap_transform, cap, NULL, true);
     }
+    agv_scene_submit(s, sim, r);
 }
 
 int scene_pick_zone(const FactoryScene *s, Vec3 origin, Vec3 dir)

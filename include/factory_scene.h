@@ -10,6 +10,7 @@
  *  - submits product instances for drawing.
  */
 
+#include "agv_scene.h"
 #include "camera.h"
 #include "model_loader.h"
 #include "renderer.h"
@@ -33,7 +34,7 @@ typedef struct {
     OrbitPose view;
 } SceneZone;
 
-typedef struct {
+typedef struct FactoryScene {
     Model models[MODEL_COUNT];
 
     NodeRef robot_base[ROBOT_COUNT];
@@ -55,6 +56,7 @@ typedef struct {
 
     int mesh_raw, mesh_machined, mesh_cap, mesh_box, mesh_defect;
 
+    AgvSceneNodes agv;
     SceneZone zones[SCENE_MAX_ZONES];
     int zone_count;
     AABB building;
