@@ -89,6 +89,7 @@ static Color state_color(MachineState st)
     case MACHINE_WAITING: return UI_AMBER;
     case MACHINE_FAULT:
     case MACHINE_STOPPED: return UI_RED;
+    case MACHINE_MAINTENANCE: return UI_BLUE;
     default: return UI_BLUE;
     }
 }
@@ -822,6 +823,26 @@ static int selftest(Application *app, float seconds)
                collisions[r], ik[r]);
     bool pass = c->completed > 0 && collisions[0] == 0 && collisions[1] == 0 && ik[0] == 0 && ik[1] == 0 &&
                 c->spawned == c->completed + c->rejected + sim_products_in_process(s);
+    {
+        const Maintenance *mt = &s->twin.maint;
+        int services = 0, breakdowns = 0;
+        for (int a = 0; a < ASSET_COUNT; ++a) {
+            services += mt->asset[a].services;
+            breakdowns += mt->asset[a].breakdowns;
+        }
+        OeeFigures lo = oee_line(s, false);
+        printf("[selftest] OEE line %.1f%% (A %.1f%% P %.1f%% Q %.1f%%), work orders %d, services %d, breakdowns %d\n",
+               100.0f * lo.oee, 100.0f * lo.availability, 100.0f * lo.performance, 100.0f * lo.quality,
+               mt->order_count, services, breakdowns);
+        for (int i = 0; i < STATION_COUNT && getenv("OEE_DEBUG"); ++i) {
+            OeeAccum a = oee_station_accum(s, i, false);
+            printf("  %-22s run %.0f cycles %.0f -> %.2f s/cycle\n", sim_station_name((StationId)i), a.run, a.total,
+                   a.total > 0 ? a.run / a.total : 0.0);
+        }
+        for (int a = 0; a < ASSET_COUNT && getenv("OEE_DEBUG"); ++a)
+            printf("  %-22s wear %.2f vib %.2f T %.1f RUL %.0f\n", maint_asset_name((AssetId)a), mt->asset[a].wear,
+                   mt->asset[a].vibration, mt->asset[a].temperature, mt->asset[a].rul);
+    }
     printf("[selftest] %s\n", pass ? "PASS" : "FAIL");
     return pass ? 0 : 1;
 }
