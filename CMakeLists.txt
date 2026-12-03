@@ -104,6 +104,7 @@ if(FACTORY_BUILD_APP)
     src/dashboard.c
     src/ui_oee.c
     src/ui_energy.c
+    src/heatmap_render.c # feature 7: heat map floor overlay
     src/ui_orders.c
     src/renderer.c
     src/ssao.c

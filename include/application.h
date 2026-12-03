@@ -12,6 +12,7 @@
 #include "clipping.h"
 #include "factory_scene.h"
 #include "input.h"
+#include "heatmap_render.h"
 #include "renderer.h"
 #include "simulation.h"
 #include "ui.h"
@@ -68,6 +69,8 @@ typedef struct Application {
     /* overview */
     int selected_zone;
     bool show_labels, show_flow, show_debug;
+    bool show_heatmap;       /* feature 7: floor traffic heat map overlay */
+    HeatmapOverlay heatmap_gl;
 
     /* robot laboratory */
     int lab_robot;

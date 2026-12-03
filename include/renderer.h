@@ -120,6 +120,7 @@ typedef struct Renderer {
 
     Ssao ssao; /* SSAO (feature 09) targets and passes */
     PostFX post; /* feature 10: HDR target, bloom, floor reflections, tone mapping */
+    const struct HeatmapOverlay *heatmap_overlay; /* feature 7: floor heat map, NULL = off */
 } Renderer;
 
 bool renderer_init(Renderer *r, const char *root_dir);

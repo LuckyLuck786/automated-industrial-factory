@@ -319,7 +319,7 @@ void screen_overview_ui(Application *app)
     Simulation *s = &app->sim;
     if (app->show_labels) draw_labels(app);
 
-    Rect p = ui_rect_make(12, TOP_BAR + 12, 300, 430);
+    Rect p = ui_rect_make(12, TOP_BAR + 12, 300, 454);
     ui_panel(ui, p, "PRODUCTION SUMMARY");
     float x = p.x + 12, w = p.w - 24, y = p.y + 34;
     char buf[64];
@@ -351,6 +351,8 @@ void screen_overview_ui(Application *app)
     y += 24;
     ui_toggle(ui, ui_rect_make(x, y, 140, 20), "Roof", &app->renderer.settings.show_roof);
     ui_toggle(ui, ui_rect_make(x + 150, y, 140, 20), "Debug boxes", &app->show_debug);
+    y += 24;
+    ui_toggle(ui, ui_rect_make(x, y, 140, 20), "Heat map", &app->show_heatmap); /* feature 7 */
 
     if (app->selected_zone >= 0)
         zone_info_panel(app, ui_rect_make(ui->width - 312, TOP_BAR + 12, 300, 250), app->selected_zone);
@@ -649,6 +651,7 @@ static void update_capture(Application *app, float dt)
         {SCREEN_PRODUCTION, STATION_PALLETIZER, 0, "09_production_palletiser"},
         {SCREEN_ROBOT_LAB, -2, 0, "10_robot_lab_manual_ik"},
         {SCREEN_PRODUCTION, -3, 0, "11_production_asrs"},
+        {SCREEN_DASHBOARD, -4, 0, "12_dashboard_energy"}, /* feature 7: energy page, heat map on */
     };
     const int count = (int)(sizeof(plan) / sizeof(plan[0]));
     AutoCapture *c = &app->capture;
@@ -661,6 +664,7 @@ static void update_capture(Application *app, float dt)
         if (plan[c->index].screen == SCREEN_CINEMATIC) { app->shot = 2; app->shot_time = 3.0f; }
         if (plan[c->index].screen == SCREEN_OVERVIEW) app->selected_zone = scene_zone_for_station(&app->scene, STATION_CNC);
         if (plan[c->index].zone_station == -2) screen_robot_lab_demo_move(app);
+        if (plan[c->index].zone_station == -4) { app->dash_page = DASH_ENERGY; app->show_heatmap = true; }
     }
     c->timer += dt;
     if (c->timer > 2.2f) {
@@ -739,6 +743,8 @@ static void frame(Application *app, float dt)
     if (app->screen == SCREEN_ALGORITHMS) screen_algorithms_overlay(app);
     renderer_draw_shadows(r, scene_model_list(&app->scene), MODEL_COUNT - 1);
     renderer_draw_ssao(r, scene_model_list(&app->scene), MODEL_COUNT - 1); /* SSAO (feature 09) */
+    heatmap_render_update(&app->heatmap_gl, &app->sim.heatmap, app->wall_time); /* feature 7 */
+    r->heatmap_overlay = app->show_heatmap ? &app->heatmap_gl : NULL;
     renderer_draw(r, scene_model_list(&app->scene), MODEL_COUNT - 1); /* feature 10: off-screen HDR + post */
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glViewport(0, 0, app->fb_w, app->fb_h);
@@ -966,6 +972,9 @@ int app_run(const AppOptions *opt)
         Vec3 p = scene_marker(&app.scene, name, &found);
         if (found) lighting_add_lamp(&app.renderer.lighting, p);
     }
+    app.layout.hall = app.scene.building; /* feature 7: heat map grid and lighting load */
+    app.layout.high_bay_lamps = app.renderer.lighting.lamp_count;
+    if (!heatmap_render_init(&app.heatmap_gl, app.root)) goto done;
     SimSettings settings = sim_default_settings();
     sim_init(&app.sim, &app.layout, &settings);
 
@@ -1041,6 +1050,7 @@ done:
     free(video_frame);
     scene_free(&app.scene);
     ui_shutdown(&app.ui);
+    heatmap_render_shutdown(&app.heatmap_gl);
     renderer_shutdown(&app.renderer);
     glfwDestroyWindow(app.window);
     glfwTerminate();

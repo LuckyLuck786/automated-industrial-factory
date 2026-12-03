@@ -2,6 +2,7 @@
  * renderer.c - shader programs, shadow mapping and scene drawing.
  */
 #include "renderer.h"
+#include "heatmap_render.h" /* feature 7 */
 
 #include <glad/gl.h>
 #include <stddef.h>
@@ -688,6 +689,7 @@ void renderer_draw(Renderer *r, Model *const *models, int count)
     draw_beams(r);
     glDepthMask(GL_TRUE);
 
+    if (r->heatmap_overlay) heatmap_render_draw(r->heatmap_overlay, r->view_projection); /* feature 7 */
     draw_lines(r, 0);
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_BLEND);
