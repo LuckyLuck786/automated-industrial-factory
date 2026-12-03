@@ -11,13 +11,17 @@
 
 #include "cgltf.h"
 #include "stb_image.h"
+#include "tangents.h"
 #include "transformations.h"
 
 typedef struct {
     float pos[3];
     float normal[3];
     float uv[2];
+    float tangent[4]; /* feature 10: xyz unit tangent, w = bitangent handedness */
 } Vertex;
+
+#define VERTEX_FLOATS (sizeof(Vertex) / sizeof(float))
 
 typedef struct {
     Vertex *verts;
@@ -76,12 +80,13 @@ static Mat4 node_local_transform(const cgltf_node *n)
     return transform_trs(t, r, s);
 }
 
-static unsigned upload_texture(const unsigned char *pixels, int w, int h)
+/* Colour textures are sRGB; normal maps store vectors and are linear (feature 10). */
+static unsigned upload_texture(const unsigned char *pixels, int w, int h, bool linear)
 {
     unsigned tex;
     glGenTextures(1, &tex);
     glBindTexture(GL_TEXTURE_2D, tex);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_SRGB8_ALPHA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+    glTexImage2D(GL_TEXTURE_2D, 0, linear ? GL_RGBA8 : GL_SRGB8_ALPHA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
     glGenerateMipmap(GL_TEXTURE_2D);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
@@ -106,6 +111,8 @@ static void upload_geometry(unsigned *vao, unsigned *vbo, unsigned *ebo, const V
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void *)offsetof(Vertex, normal));
     glEnableVertexAttribArray(2);
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void *)offsetof(Vertex, uv));
+    glEnableVertexAttribArray(3);
+    glVertexAttribPointer(3, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void *)offsetof(Vertex, tangent));
     glBindVertexArray(0);
 }
 
@@ -139,6 +146,18 @@ static bool read_primitive(const cgltf_primitive *src, CpuPrimitive *out)
         out->index_count = n;
         out->indices = xrealloc(NULL, sizeof(unsigned) * (size_t)n);
         for (int i = 0; i < n; ++i) out->indices[i] = (unsigned)i;
+    }
+    /* feature 10: tangents from the UV gradient. glTF's v runs down the image while
+     * the normal maps store +Y = up the image (OpenGL convention), so the tangent
+     * frame is built in (u, -v): v is negated for the computation and restored. */
+    for (int i = 0; i < n; ++i) out->verts[i].uv[1] = -out->verts[i].uv[1];
+    bool ok = tangents_compute(n, VERTEX_FLOATS, out->verts[0].pos, out->verts[0].normal, out->verts[0].uv,
+                               out->index_count, out->indices, out->verts[0].tangent);
+    for (int i = 0; i < n; ++i) out->verts[i].uv[1] = -out->verts[i].uv[1];
+    if (!ok) {
+        free(out->verts);
+        free(out->indices);
+        return false;
     }
     return true;
 }
@@ -193,6 +212,9 @@ static BatchBuilder *batch_for(BatchBuilder **list, int *count, int material, bo
 static void append_to_batch(BatchBuilder *b, const CpuPrimitive *p, Mat4 world)
 {
     Mat4 nm = mat4_normal_matrix(world);
+    /* feature 10: a mirroring transform flips the handedness of the tangent frame */
+    Vec3 c0 = mat4_get_column3(world, 0), c1 = mat4_get_column3(world, 1), c2 = mat4_get_column3(world, 2);
+    float handed = vec3_dot(vec3_cross(c0, c1), c2) < 0.0f ? -1.0f : 1.0f;
     if (b->vert_count + p->vert_count > b->vert_cap) {
         b->vert_cap = (b->vert_count + p->vert_count) * 2;
         b->verts = xrealloc(b->verts, sizeof(Vertex) * (size_t)b->vert_cap);
@@ -209,6 +231,9 @@ static void append_to_batch(BatchBuilder *b, const CpuPrimitive *p, Mat4 world)
         v->pos[0] = wp.x; v->pos[1] = wp.y; v->pos[2] = wp.z;
         v->normal[0] = wn.x; v->normal[1] = wn.y; v->normal[2] = wn.z;
         v->uv[0] = s->uv[0]; v->uv[1] = s->uv[1];
+        /* feature 10: tangents are directions in the surface, transformed by the 3x3 model matrix */
+        Vec3 wt = vec3_normalize(mat4_transform_direction(world, vec3(s->tangent[0], s->tangent[1], s->tangent[2])));
+        v->tangent[0] = wt.x; v->tangent[1] = wt.y; v->tangent[2] = wt.z; v->tangent[3] = s->tangent[3] * handed;
     }
     for (int i = 0; i < p->index_count; ++i) b->indices[b->index_count + i] = p->indices[i] + (unsigned)b->vert_count;
     b->vert_count += p->vert_count;
@@ -234,6 +259,26 @@ bool model_load(Model *m, const char *path)
         return false;
     }
 
+    /* feature 10: images referenced as normalTexture hold vectors, not colours. */
+    bool *linear = xrealloc(NULL, sizeof(bool) * (d->images_count + 1));
+    memset(linear, 0, sizeof(bool) * (d->images_count + 1));
+    for (cgltf_size i = 0; i < d->materials_count; ++i) {
+        const cgltf_texture *nt = d->materials[i].normal_texture.texture;
+        if (nt && nt->image) linear[nt->image - d->images] = true;
+    }
+    for (cgltf_size i = 0; i < d->materials_count; ++i) {
+        const cgltf_material *mt = &d->materials[i];
+        const cgltf_texture *ct[2] = {mt->pbr_metallic_roughness.base_color_texture.texture, mt->emissive_texture.texture};
+        for (int k = 0; k < 2; ++k)
+            if (ct[k] && ct[k]->image && linear[ct[k]->image - d->images]) {
+                fprintf(stderr, "[model] %s: image %d is used as both a normal map and a colour texture\n", path,
+                        (int)(ct[k]->image - d->images));
+                free(linear);
+                cgltf_free(d);
+                return false;
+            }
+    }
+
     /* Textures: decode every image with stb_image; failures fall back to "no texture". */
     m->texture_count = (int)d->images_count;
     m->textures = xrealloc(NULL, sizeof(unsigned) * (size_t)(m->texture_count + 1));
@@ -252,7 +297,7 @@ bool model_load(Model *m, const char *path)
                     stbi_failure_reason());
             continue;
         }
-        m->textures[i] = upload_texture(px, w, h);
+        m->textures[i] = upload_texture(px, w, h, linear[i]);
         stbi_image_free(px);
     }
 
@@ -271,6 +316,12 @@ bool model_load(Model *m, const char *path)
         for (int k = 0; k < 3; ++k) mt->emissive[k] = src->emissive_factor[k] * strength;
         mt->base_texture = -1;
         mt->emissive_texture = -1;
+        mt->normal_texture = -1;
+        mt->normal_scale = src->normal_texture.scale;
+        if (src->normal_texture.texture && src->normal_texture.texture->image) {
+            int ti = (int)(src->normal_texture.texture->image - d->images);
+            if (m->textures[ti]) mt->normal_texture = ti;
+        }
         if (pbr->base_color_texture.texture && pbr->base_color_texture.texture->image) {
             int ti = (int)(pbr->base_color_texture.texture->image - d->images);
             if (m->textures[ti]) mt->base_texture = ti;
@@ -357,6 +408,7 @@ bool model_load(Model *m, const char *path)
     }
     free(cpu);
     free(mesh_of);
+    free(linear);
     cgltf_free(d);
     printf("[model] %s: %d nodes (%d batched into %d draws), %d meshes, %d materials, %d textures, %d triangles\n",
            path, m->node_count, m->batched_nodes, m->batch_count, m->mesh_count, m->material_count,

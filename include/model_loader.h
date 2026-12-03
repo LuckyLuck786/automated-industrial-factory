@@ -27,6 +27,9 @@ typedef struct {
     float emissive[3];
     int base_texture;     /* index into Model.textures, -1 = none */
     int emissive_texture; /* index into Model.textures, -1 = none */
+    /* feature 10 (normal mapping): tangent-space normal map, linear RGB */
+    int normal_texture;   /* index into Model.textures, -1 = none */
+    float normal_scale;   /* glTF normalTexture.scale: strength of the xy perturbation */
     AlphaMode alpha_mode;
     float alpha_cutoff;
     bool double_sided;

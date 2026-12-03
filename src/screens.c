@@ -10,6 +10,7 @@
 #include "bezier.h"
 #include "clipping.h"
 #include "transformations.h"
+#include "ui_workers.h"
 
 #define TOP_BAR 46.0f
 #define STATUS_BAR 26.0f
@@ -191,6 +192,7 @@ void screen_robot_lab_ui(Application *app)
         ik.converged ? "converged" : "searching", ik.iterations); y += 19;
     row(ui, x, y, w, "IK error", UI_TEXT, "%5.2f mm %6.4f rad", ik.position_error * 1000.0f, ik.rotation_error);
     y += 26;
+    y = ui_workers_robot_safety(app, app->lab_robot, x, y, w);
 
     if (app->lab_manual) {
         ui_text(ui, x, y, FONT_BOLD, UI_TEXT_DIM, "IK TARGET");
@@ -263,6 +265,7 @@ void screen_robot_lab_overlay(Application *app)
 {
     Renderer *rd = &app->renderer;
     Robot *r = lab_robot(app);
+    ui_workers_lab_overlay(app, app->lab_robot);
     for (int j = 0; j < KIN_DOF; ++j) renderer_axes(rd, r->frames[j], 0.22f, true);
     renderer_axes(rd, r->frames[KIN_DOF], 0.35f, true);
     for (int j = 0; j + 1 < KIN_DOF; ++j)
@@ -585,9 +588,9 @@ void screen_algorithms_ui(Application *app)
         para(ui, x, &y, "compared with the stored depth (GL_LESS); nearer fragments overwrite.");
         para(ui, x, &y, "Transparent glass is drawn after opaque geometry with depth writes off.");
         y += 6;
-        const char *views[4] = {"Shaded", "Normals", "Depth", "Albedo"};
-        float vw = (w - 12) / 4.0f;
-        for (int i = 0; i < 4; ++i)
+        const char *views[5] = {"Shaded", "Normals", "Depth", "Albedo", "AO only"};
+        float vw = (w - 16) / 5.0f;
+        for (int i = 0; i < 5; ++i)
             if (ui_button(ui, ui_rect_make(x + (vw + 4) * (float)i, y, vw, 26), views[i],
                           rs->debug_view == i ? BUTTON_SELECTED : BUTTON_NORMAL))
                 rs->debug_view = i;
@@ -595,10 +598,15 @@ void screen_algorithms_ui(Application *app)
         para(ui, x, &y, "Blinn-Phong: I = ka Ia + kd (N.L) Il + ks (N.H)^n Il, per light");
         y += 4;
         ui_toggle(ui, ui_rect_make(x, y, w, 20), "Ambient (hemisphere sky / ground)", &rs->ambient); y += 24;
+        ui_toggle(ui, ui_rect_make(x, y, w, 20), "Ambient occlusion (SSAO, 16 samples, half res)", &rs->ssao); y += 24;
         ui_toggle(ui, ui_rect_make(x, y, w, 20), "Diffuse (Lambert N.L)", &rs->diffuse); y += 24;
         ui_toggle(ui, ui_rect_make(x, y, w, 20), "Specular (Blinn-Phong N.H)", &rs->specular); y += 24;
         ui_toggle(ui, ui_rect_make(x, y, w, 20), "Shadow mapping (4096 px, 3x3 PCF)", &rs->shadows); y += 24;
-        ui_toggle(ui, ui_rect_make(x, y, w, 20), "Wireframe (polygon mode)", &rs->wireframe); y += 30;
+        ui_toggle(ui, ui_rect_make(x, y, w, 20), "Wireframe (polygon mode)", &rs->wireframe); y += 24;
+        /* feature 10: normal mapping, HDR bloom, floor reflections */
+        ui_toggle(ui, ui_rect_make(x, y, w, 20), "Normal maps (tangent space, TBN)", &rs->normal_maps); y += 24;
+        ui_toggle(ui, ui_rect_make(x, y, w, 20), "Bloom (HDR, 5-level chain)", &rs->bloom); y += 24;
+        ui_toggle(ui, ui_rect_make(x, y, w, 20), "Floor reflections (SSR, half res)", &rs->reflections); y += 30;
         row(ui, x, y, w, "Point lights active", UI_TEXT, "%d of %d lamps", rd->lighting.point_count, rd->lighting.lamp_count); y += 19;
         row(ui, x, y, w, "Draw calls / triangles", UI_TEXT, "%d / %d", rd->draw_calls, rd->triangles); y += 19;
         break;
