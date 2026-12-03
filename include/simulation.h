@@ -13,6 +13,7 @@
 
 #include <stdint.h>
 
+#include "agv.h"
 #include "asrs.h"
 #include "welding.h"
 #include "collision.h"
@@ -113,6 +114,7 @@ typedef struct FactoryLayout {
     char obstacle_name[SIM_MAX_OBSTACLES][32];
     int obstacle_count;
 
+    AgvRoadmap agv_map; /* empty: no AGV fleet (palletiser exchanges pallets by itself) */
     WorkerLayout workers; /* walkway graph, schedules, cells and light curtains */
     AsrsLayout asrs; /* AS/RS high-bay store (present = false: none) */
     AABB hall;          /* building floor extent: heat map grid (feature 7) */
@@ -222,6 +224,7 @@ typedef struct Simulation {
     int event_head, event_count;
     unsigned alarms;
 
+    AgvFleet agv;
     Workers workers; /* people on the floor and the robots' safety speed scale */
     Asrs asrs; /* high-bay store feeding raw bins (src/asrs.c) */
     EnergyMeter energy; /* electrical power and energy per asset (src/energy.c) */

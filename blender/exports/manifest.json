@@ -1,6 +1,243 @@
 {
  "factory.glb": [
   {
+   "name": "AGVLane_Dock1_JD1",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_Dock2_JD2",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_Dock3_JD3",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_FGNorth_FinishedDrop",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_FGNorth_PalletNorth",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_FinishedDrop_FGNorth",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_JD1_Dock1",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_JD1_JD2",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_JD2_Dock2",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_JD2_JD1",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_JD2_JD3",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_JD3_Dock3",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_JD3_JD2",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_JD3_WSE1",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_N1_N2",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_N1_NE",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_N1_Park1",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_N2_N1",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_N2_N3",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_N3_N2",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_N3_NW1",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_NE_N1",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_NE_PalletNorth",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_NW1_N3",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_NW1_RawJ",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_PalletNorth_FGNorth",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_PalletNorth_NE",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_PalletNorth_PalletPick",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_PalletPick_PalletNorth",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_PalletPick_PalletSouth",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_PalletSouth_PalletPick",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_PalletSouth_WSE2",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_Park1_N1",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_RawDrop_RawJ",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_RawJ_NW1",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_RawJ_RawDrop",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_RawJ_RawPick",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_RawPick_RawJ",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_WSE1_JD3",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_WSE1_WSE2",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_WSE2_PalletSouth",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGVLane_WSE2_WSE1",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "AGV_Dock1",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "AGV_Dock2",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "AGV_Dock3",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "AGV_GuidePaths",
+   "type": "MESH",
+   "flags": {
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "AGV_Stands",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
    "name": "ASRS_Aisle",
    "type": "MESH",
    "flags": {
@@ -1946,6 +2183,20 @@
    }
   },
   {
+   "name": "Fence_Pallet_05",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Fence_Pallet_06",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
    "name": "Finished_Forklift",
    "type": "MESH",
    "flags": {}
@@ -3801,6 +4052,126 @@
    "flags": {}
   },
   {
+   "name": "Spot_AGV_Dock1",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_Dock2",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_Dock3",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_FGBuffer1",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_FGBuffer2",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_FGNorth",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_FinishedDrop",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_JD1",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_JD2",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_JD3",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_N1",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_N2",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_N3",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_NE",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_NW1",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_PalletNorth",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_PalletPick",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_PalletSouth",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_Park1",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_RawDrop",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_RawJ",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_RawPick",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_WSE1",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_AGV_WSE2",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
    "name": "Spot_ASM_Fixture",
    "type": "EMPTY",
    "flags": {}
@@ -4558,6 +4929,163 @@
   }
  ],
  "machines.glb": [
+  {
+   "name": "AGV01_Battery",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "AGV01_Body",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "AGV01_Deck",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "travel": 0.1
+   }
+  },
+  {
+   "name": "AGV01_Light",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "AGV02_Battery",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "AGV02_Body",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "AGV02_Deck",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "travel": 0.1
+   }
+  },
+  {
+   "name": "AGV02_Light",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "AGV03_Battery",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "AGV03_Body",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "AGV03_Deck",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "travel": 0.1
+   }
+  },
+  {
+   "name": "AGV03_Light",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "AGV_Bin_0",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "AGV_Bin_1",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "AGV_Bin_2",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "AGV_Bin_3",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "AGV_Pallet_0",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "AGV_Pallet_1",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "AGV_Pallet_2",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "AGV_Pallet_3",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "AGV_Pallet_4",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "AGV_Pallet_5",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
   {
    "name": "ASRS_Bin_N0_L0",
    "type": "MESH",

@@ -27,6 +27,7 @@
 
 #include "stb_image_write.h"
 #include "transformations.h"
+#include "ui_agv.h"
 #include "ui_workers.h"
 #include "ui_asrs.h"
 #include "ui_welding.h"
@@ -250,6 +251,10 @@ static void zone_info_panel(Application *app, Rect r, int zone)
 {
     UI *ui = &app->ui;
     const SceneZone *z = &app->scene.zones[zone];
+    if (strcmp(z->prefix, AGV_ZONE_PREFIX) == 0) {
+        ui_agv_panel(ui, r, &app->sim.agv);
+        return;
+    }
     ui_panel(ui, r, z->name);
     float y = r.y + 34;
     if (z->station >= 0) {
@@ -589,6 +594,7 @@ static void draw_debug(Application *app)
     Renderer *r = &app->renderer;
     const FactoryLayout *L = &app->sim.layout;
     for (int i = 0; i < L->obstacle_count; ++i) renderer_aabb(r, L->obstacles[i], vec4(0.6f, 0.6f, 0.65f, 0.6f), false);
+    agv_scene_debug(&app->sim, r);
     for (int k = 0; k < ROBOT_COUNT; ++k) {
         const Robot *rb = &app->sim.robots[k];
         for (int l = 0; l < ROBOT_LINK_COUNT; ++l)
@@ -839,6 +845,10 @@ static int selftest(Application *app, float seconds)
     printf("[selftest] AS/RS: %d cycles (%d dual), avg %.1f s, stock %d, requests %d, bins out %d\n", s->asrs.cycles,
            s->asrs.cycles_by_type[ASRS_CYCLE_DUAL], asrs_average_cycle_time(&s->asrs), asrs_stock(&s->asrs),
            s->asrs.requests, s->asrs.taken + s->asrs.expired);
+    printf("[selftest] AGV: pallets delivered %d, raw bins %d (AS/RS taken %d, expired %d), %.0f m driven, battery "
+           "%.0f/%.0f/%.0f %%\n", s->agv.pallets_delivered, s->agv.raw_delivered, s->asrs.taken, s->asrs.expired,
+           s->agv.distance_total, s->agv.agv[0].battery * 100.0f, s->agv.agv[1].battery * 100.0f,
+           s->agv.agv[2].battery * 100.0f);
     for (int r = 0; r < ROBOT_COUNT; ++r)
         printf("[selftest] Robot0%d: %d cycles, collision ticks %d, IK alarm ticks %d\n", r + 1, s->robots[r].cycles,
                collisions[r], ik[r]);
