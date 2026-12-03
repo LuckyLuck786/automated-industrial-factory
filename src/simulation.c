@@ -298,6 +298,9 @@ void sim_reset(Simulation *s)
     s->counters.throughput_head = 0;
     workers_reset(&s->workers, &L->workers);
     asrs_init(&s->asrs, &L->asrs);
+    energy_reset(&s->energy);
+    if (!heatmap_init(&s->heatmap, L->hall.min.x, L->hall.min.z, L->hall.max.x, L->hall.max.z, HEATMAP_CELL_M))
+        sim_log(s, EVENT_WARNING, "Heat map disabled: layout hall extent missing or too large");
     sim_log(s, EVENT_INFO, "System reset: seed %u, conveyor %.2f m/s", settings.seed, settings.conveyor_speed);
 }
 
@@ -1120,6 +1123,7 @@ void sim_step(Simulation *s, float dt)
         update_sorter(s, dt);
         update_packaging(s, dt);
         update_palletizer(s, dt);
+        heatmap_sample_simulation(&s->heatmap, s, dt);
 
         SimCounters *c = &s->counters;
         c->bin_timer += dt;
@@ -1131,6 +1135,7 @@ void sim_step(Simulation *s, float dt)
     }
     update_status(s, dt);
     update_alarms(s);
+    energy_step(&s->energy, s, dt);
 }
 
 /* ------------------------------------------------------------------ */

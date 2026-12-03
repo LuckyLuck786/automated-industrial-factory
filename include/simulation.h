@@ -16,6 +16,8 @@
 #include "asrs.h"
 #include "collision.h"
 #include "conveyor.h"
+#include "energy.h"
+#include "heatmap.h"
 #include "production.h"
 #include "robot.h"
 #include "workers.h"
@@ -112,6 +114,8 @@ typedef struct FactoryLayout {
 
     WorkerLayout workers; /* walkway graph, schedules, cells and light curtains */
     AsrsLayout asrs; /* AS/RS high-bay store (present = false: none) */
+    AABB hall;          /* building floor extent: heat map grid (feature 7) */
+    int high_bay_lamps; /* Lamp_* markers: lighting load of the energy model */
 } FactoryLayout;
 
 typedef struct {
@@ -218,6 +222,8 @@ typedef struct Simulation {
 
     Workers workers; /* people on the floor and the robots' safety speed scale */
     Asrs asrs; /* high-bay store feeding raw bins (src/asrs.c) */
+    EnergyMeter energy; /* electrical power and energy per asset (src/energy.c) */
+    Heatmap heatmap;    /* floor traffic heat map (src/heatmap.c) */
 } Simulation;
 
 SimSettings sim_default_settings(void);
