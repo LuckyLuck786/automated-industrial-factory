@@ -13,6 +13,11 @@
 
 #define FAN_SPEED 9.0f /* rad/s while the line runs */
 #define PANEL_BAR_H 12.0f
+#define ZONE_VIEW_BACK 2.5f     /* camera target north of the booth label (booth centre), m */
+#define ZONE_VIEW_HEIGHT 2.6f
+#define ZONE_VIEW_DISTANCE 11.0f
+#define ZONE_VIEW_YAW_DEG -60.0f /* eye west-south-west, looking into the open booth front */
+#define ZONE_VIEW_PITCH_DEG 20.0f
 
 /* Frame colours (linear RGB tints on the white frame material). */
 static const float RAW_STEEL[3] = {0.30f, 0.31f, 0.32f};
@@ -51,6 +56,18 @@ bool overhead_scene_bind(FactoryScene *s)
     if (o->carrier_count == 0) {
         fprintf(stderr, "[overhead] required node 'Overhead_Carrier_00' not found in the exported models\n");
         ok = false;
+    }
+    /* The zone spans the whole loop and its roof hangers; look at the booth and the east half instead. */
+    int zone = ui_overhead_zone(s);
+    if (zone >= 0) {
+        bool found = false;
+        Vec3 label = scene_marker(s, "Label_Finishing", &found);
+        if (found) {
+            s->zones[zone].view.target = vec3(label.x, ZONE_VIEW_HEIGHT, label.z - ZONE_VIEW_BACK);
+            s->zones[zone].view.distance = ZONE_VIEW_DISTANCE;
+            s->zones[zone].view.pitch = DEG2RAD(ZONE_VIEW_PITCH_DEG);
+            s->zones[zone].view.yaw = DEG2RAD(ZONE_VIEW_YAW_DEG);
+        }
     }
     o->load_frame = find(s, "Overhead_LoadFrame", &ok);
     o->unload_frame = find(s, "Overhead_UnloadFrame", &ok);
@@ -181,7 +198,8 @@ static void loop_strip(UI *ui, const Overhead *o, float x, float y, float w)
     for (int st = 0; st < OVERHEAD_STATION_COUNT; ++st) {
         float sx = x + w * o->stop_s[st] / o->length;
         ui_line(ui, sx, y - 4, sx, y + PANEL_BAR_H + 4, 1.0f, UI_YELLOW);
-        ui_text(ui, sx - 10, y + PANEL_BAR_H + 4, FONT_SMALL, UI_TEXT_DIM, overhead_station_name(st));
+        float ly = (st == OVERHEAD_COAT) ? y - 20 : y + PANEL_BAR_H + 4; /* coat and unload are close: alternate */
+        ui_text(ui, sx - 10, ly, FONT_SMALL, UI_TEXT_DIM, overhead_station_name(st));
     }
     for (int i = 0; i < o->carrier_count; ++i) {
         const OverheadCarrier *c = &o->carrier[i];
@@ -233,6 +251,6 @@ void ui_overhead_panel(Application *app, Rect r)
     pair(ui, x, y, hw, "Rack", buf, o->rack_timer > 0.0f ? UI_AMBER : UI_TEXT);
     snprintf(buf, sizeof(buf), "%d", o->counters.shipped);
     pair(ui, x + hw + 16, y, hw, "Shipped", buf, UI_TEXT);
-    y += 30;
+    y += 44;
     loop_strip(ui, o, x, y, w);
 }
