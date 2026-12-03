@@ -126,6 +126,7 @@ bool agv_scene_layout(const FactoryScene *s, FactoryLayout *L)
     m->pallet_deck = L->pallet_origin;
     g->stand_top = L->pallet_origin.y - g->pallet_size.y;
 
+    agv_roadmap_fit_corners(m, L->obstacles, L->obstacle_count);
     char err[192];
     if (!ok || !agv_roadmap_validate(m, L->obstacles, (const char(*)[32])L->obstacle_name, L->obstacle_count, err,
                                      sizeof(err))) {

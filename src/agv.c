@@ -24,6 +24,7 @@
 #define CREEP_SPEED 0.03f           /* m/s: last millimetres of a decelerating approach */
 #define ARRIVE_EPS 0.001f           /* m */
 #define CORNER_SAMPLES 12           /* fillet samples checked against obstacles */
+#define CORNER_SHRINK 0.8f          /* fillet cut-back reduction per fitting step */
 
 static const char *STATE_NAMES[AGV_ST_COUNT] = {"Idle", "Waiting for traffic", "Driving", "Slow (warning field)",
                                                 "Protective stop", "Pivoting", "Lifting", "Lowering", "Charging"};
@@ -114,6 +115,7 @@ int agv_roadmap_add_node(AgvRoadmap *m, const char *name, Vec3 pos)
     snprintf(n->name, sizeof(n->name), "%s", name);
     n->pos = flat(pos);
     n->kind = agv_node_kind_from_name(name);
+    n->max_cut = AGV_CORNER_RADIUS;
     return m->node_count++;
 }
 
@@ -232,9 +234,49 @@ float agv_bezier_max_curvature(const Bezier3 *b)
     return kmax;
 }
 
-static float fillet_cut(float len_in, float len_out)
+static float fillet_cut(float len_in, float len_out, float max_cut)
 {
-    return minf(AGV_CORNER_RADIUS, FILLET_FRACTION * minf(len_in, len_out));
+    return minf(max_cut, FILLET_FRACTION * minf(len_in, len_out));
+}
+
+/* Index of the first obstacle (inflated by the half width) that the fillet at the
+ * corner in -> out touches, or -1. Machines served at a handoff end are exempt. */
+static int corner_blocked(const AgvRoadmap *m, const AgvLane *in, const AgvLane *out, float cut, const AABB *obstacles,
+                          int obstacle_count)
+{
+    const AgvGeometry *g = &m->geom;
+    Vec3 c = m->nodes[in->to].pos;
+    Vec3 din = vec3_normalize(vec3_sub(c, m->nodes[in->from].pos));
+    Vec3 dout = vec3_normalize(vec3_sub(m->nodes[out->to].pos, c));
+    Bezier3 bz = agv_corner_fillet(c, din, dout, cut);
+    const AgvNode *ends[2] = {&m->nodes[in->from], &m->nodes[out->to]};
+    for (int o = 0; o < obstacle_count; ++o) {
+        if (obstacles[o].min.y >= AGV_ENVELOPE_HEIGHT || box_contains_xz(obstacles[o], c)) continue;
+        bool served = false;
+        for (int e = 0; e < 2; ++e)
+            if (is_handoff(ends[e]->kind) && box_contains_xz(obstacles[o], ends[e]->pos)) served = true;
+        if (served) continue;
+        AABB box = obstacles[o];
+        box.min.x -= g->half_width; box.min.z -= g->half_width;
+        box.max.x += g->half_width; box.max.z += g->half_width;
+        for (int k = 0; k <= CORNER_SAMPLES; ++k)
+            if (box_contains_xz(box, bezier_eval(&bz, (float)k / CORNER_SAMPLES))) return o;
+    }
+    return -1;
+}
+
+void agv_roadmap_fit_corners(AgvRoadmap *m, const AABB *obstacles, int obstacle_count)
+{
+    for (int i = 0; i < m->lane_count; ++i) {
+        for (int j = 0; j < m->lane_count; ++j) {
+            const AgvLane *in = &m->lanes[i], *out = &m->lanes[j];
+            if (in->to != out->from || in->from == out->to) continue;
+            AgvNode *n = &m->nodes[in->to];
+            while (n->max_cut > AGV_MIN_CORNER_CUT &&
+                   corner_blocked(m, in, out, fillet_cut(in->length, out->length, n->max_cut), obstacles, obstacle_count) >= 0)
+                n->max_cut = maxf(AGV_MIN_CORNER_CUT, n->max_cut * CORNER_SHRINK);
+        }
+    }
 }
 
 bool agv_roadmap_validate(const AgvRoadmap *m, const AABB *obstacles, const char (*names)[32], int obstacle_count,
@@ -272,28 +314,12 @@ bool agv_roadmap_validate(const AgvRoadmap *m, const AABB *obstacles, const char
         for (int j = 0; j < m->lane_count; ++j) {
             const AgvLane *in = &m->lanes[i], *out = &m->lanes[j];
             if (in->to != out->from || in->from == out->to) continue;
-            Vec3 c = m->nodes[in->to].pos;
-            Vec3 din = vec3_normalize(vec3_sub(c, m->nodes[in->from].pos));
-            Vec3 dout = vec3_normalize(vec3_sub(m->nodes[out->to].pos, c));
-            Bezier3 bz = agv_corner_fillet(c, din, dout, fillet_cut(in->length, out->length));
-            for (int o = 0; o < obstacle_count; ++o) {
-                if (obstacles[o].min.y >= AGV_ENVELOPE_HEIGHT || box_contains_xz(obstacles[o], c)) continue;
-                const AgvNode *ends[2] = {&m->nodes[in->from], &m->nodes[out->to]};
-                bool served = false; /* same exemption as the lanes: the machine served at a handoff spot */
-                for (int e = 0; e < 2; ++e)
-                    if (is_handoff(ends[e]->kind) && box_contains_xz(obstacles[o], ends[e]->pos)) served = true;
-                if (served) continue;
-                AABB box = obstacles[o];
-                box.min.x -= g->half_width; box.min.z -= g->half_width;
-                box.max.x += g->half_width; box.max.z += g->half_width;
-                for (int k = 0; k <= CORNER_SAMPLES; ++k) {
-                    if (box_contains_xz(box, bezier_eval(&bz, (float)k / CORNER_SAMPLES))) {
-                        snprintf(err, (size_t)err_size, "corner at %s (from %s to %s) touches obstacle '%s'",
-                                 m->nodes[in->to].name, m->nodes[in->from].name, m->nodes[out->to].name,
-                                 names ? names[o] : "?");
-                        return false;
-                    }
-                }
+            int o = corner_blocked(m, in, out, fillet_cut(in->length, out->length, m->nodes[in->to].max_cut), obstacles,
+                                   obstacle_count);
+            if (o >= 0) {
+                snprintf(err, (size_t)err_size, "corner at %s (from %s to %s) touches obstacle '%s'",
+                         m->nodes[in->to].name, m->nodes[in->from].name, m->nodes[out->to].name, names ? names[o] : "?");
+                return false;
             }
         }
     }
@@ -626,7 +652,7 @@ static bool begin_run(AgvFleet *f, Agv *a)
             from = p;
             continue;
         }
-        float cut = fillet_cut(vec3_distance(prev, p), vec3_distance(p, next));
+        float cut = fillet_cut(vec3_distance(prev, p), vec3_distance(p, next), f->map.nodes[a->route[k]].max_cut);
         Bezier3 bz = agv_corner_fillet(p, din, dout, cut);
         add_line(a, from, bz.p[0], &s);
         AgvPiece *pc = &a->pieces[a->piece_count++];

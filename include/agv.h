@@ -51,6 +51,7 @@
 #define AGV_LATERAL_ACCEL 0.3f       /* m/s^2: curve speed limit v = sqrt(a_lat / kappa) */
 #define AGV_PIVOT_RATE 0.9f          /* rad/s rotating in place */
 #define AGV_CORNER_RADIUS 1.0f       /* m: largest Bezier fillet cut-back */
+#define AGV_MIN_CORNER_CUT 0.15f     /* m: tighter corners than this fail the roadmap check */
 #define AGV_PROTECT_FIELD 0.6f       /* m ahead of the bumper: stop */
 #define AGV_WARN_FIELD 1.5f          /* m ahead of the bumper: slow down */
 #define AGV_WARN_FACTOR 0.3f         /* speed fraction inside the warning field */
@@ -86,6 +87,7 @@ typedef struct {
     char name[AGV_NAME_MAX];
     Vec3 pos; /* floor point */
     AgvNodeKind kind;
+    float max_cut; /* largest corner fillet cut-back that clears the obstacles */
 } AgvNode;
 
 typedef struct {
@@ -244,6 +246,8 @@ bool agv_roadmap_add_lane(AgvRoadmap *m, const char *from, const char *to);   /*
  * Writes a message naming the offending lane and obstacle on failure. */
 bool agv_roadmap_validate(const AgvRoadmap *m, const AABB *obstacles, const char (*obstacle_names)[32],
                           int obstacle_count, char *err, int err_size);
+/* Shrinks each node's fillet cut-back until its corners clear the inflated obstacles. */
+void agv_roadmap_fit_corners(AgvRoadmap *m, const AABB *obstacles, int obstacle_count);
 /* 2D segment against an AABB (x/z slab test), boxes inflated by `inflate`. */
 bool agv_segment_hits_box(Vec3 a, Vec3 b, AABB box, float inflate);
 
