@@ -31,6 +31,7 @@
 #include "ui_workers.h"
 #include "ui_asrs.h"
 #include "ui_welding.h"
+#include "ui_overhead.h"
 
 #define TOP_BAR 46.0f
 #define STATUS_BAR 26.0f
@@ -389,6 +390,8 @@ void screen_production_ui(Application *app)
     }
     if (ui_welding_is_zone(sc, app->prod_zone)) ui_welding_panel(app, ui_rect_make(ui->width - 332, TOP_BAR + 12, 320, 250));
     else if (ui_asrs_is_zone(sc, app->prod_zone)) ui_asrs_panel(app, ui_rect_make(ui->width - 332, TOP_BAR + 12, 320, 250));
+    else if (ui_overhead_is_zone(sc, app->prod_zone))
+        ui_overhead_panel(app, ui_rect_make(ui->width - 332, TOP_BAR + 12, 320, 250));
     else if (app->prod_zone >= 0) zone_info_panel(app, ui_rect_make(ui->width - 332, TOP_BAR + 12, 320, 250), app->prod_zone);
 
     /* Product tracking table */
@@ -663,6 +666,7 @@ static void update_capture(Application *app, float dt)
         {SCREEN_DASHBOARD, -4, 0, "12_dashboard_energy"}, /* feature 7: energy page, heat map on */
         {SCREEN_PRODUCTION, -5, 0, "13_production_welding"},
         {SCREEN_DASHBOARD, -9, 0, "14_dashboard_oee"}, /* feature 6: OEE and maintenance page */
+        {SCREEN_PRODUCTION, -10, 0, "15_production_finishing"}, /* feature 5 */
     };
     const int count = (int)(sizeof(plan) / sizeof(plan[0]));
     AutoCapture *c = &app->capture;
@@ -674,6 +678,7 @@ static void update_capture(Application *app, float dt)
             app->prod_zone = ui_welding_zone(&app->scene);
             if (app->prod_zone >= 0) camera_set_orbit(&app->camera, app->scene.zones[app->prod_zone].view);
         }
+        if (plan[c->index].zone_station == -10) app->prod_zone = ui_overhead_zone(&app->scene);
         app->algo_page = plan[c->index].algo;
         app_set_screen(app, plan[c->index].screen);
         if (plan[c->index].screen == SCREEN_CINEMATIC) { app->shot = 2; app->shot_time = 3.0f; }
@@ -852,6 +857,10 @@ static int selftest(Application *app, float seconds)
            "%.0f/%.0f/%.0f %%\n", s->agv.pallets_delivered, s->agv.raw_delivered, s->asrs.taken, s->asrs.expired,
            s->agv.distance_total, s->agv.agv[0].battery * 100.0f, s->agv.agv[1].battery * 100.0f,
            s->agv.agv[2].battery * 100.0f);
+    const Overhead *oh = &s->overhead; /* feature 5 */
+    printf("[selftest] Overhead: fed %d, loaded %d, coated %d, unloaded %d, shipped %d, in system %d, carriers loaded "
+           "%d of %d\n", oh->counters.fed, oh->counters.loaded, oh->counters.coated, oh->counters.unloaded,
+           oh->counters.shipped, overhead_frames_in_system(oh), overhead_loaded_count(oh), oh->carrier_count);
     for (int r = 0; r < ROBOT_COUNT; ++r)
         printf("[selftest] Robot0%d: %d cycles, collision ticks %d, IK alarm ticks %d\n", r + 1, s->robots[r].cycles,
                collisions[r], ik[r]);
@@ -865,7 +874,8 @@ static int selftest(Application *app, float seconds)
                     wc->max_weld_error < WELD_IK_TOLERANCE &&
                     wc->frames_started == welding_frames_in_cell(wc) + wc->frames_taken + wc->frames_cleared);
     bool pass = weld_ok && c->completed > 0 && collisions[0] == 0 && collisions[1] == 0 && ik[0] == 0 && ik[1] == 0 &&
-                c->spawned == c->completed + c->rejected + sim_products_in_process(s);
+                c->spawned == c->completed + c->rejected + sim_products_in_process(s) &&
+                oh->counters.fed == overhead_frames_in_system(oh) + oh->counters.shipped;
     {
         const Maintenance *mt = &s->twin.maint;
         int services = 0, breakdowns = 0;

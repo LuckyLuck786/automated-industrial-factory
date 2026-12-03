@@ -24,7 +24,7 @@ typedef struct {
 } NodeRef;
 
 #define SCENE_MAX_ROLLERS 160
-#define SCENE_MAX_ZONES 16
+#define SCENE_MAX_ZONES 24
 
 typedef struct {
     char name[48];
@@ -51,6 +51,14 @@ typedef struct {
     NodeRef bin[ASRS_SLOT_COUNT];
     NodeRef pool[ASRS_POOL_BINS];
 } AsrsNodes;
+
+/* Overhead conveyor nodes, bound and posed by src/ui_overhead.c */
+#define OVERHEAD_FAN_COUNT 2
+typedef struct {
+    NodeRef carrier[OVERHEAD_MAX_CARRIERS], frame[OVERHEAD_MAX_CARRIERS];
+    int carrier_count;
+    NodeRef load_frame, unload_frame, rack[OVERHEAD_RACK_SLOTS], fan[OVERHEAD_FAN_COUNT];
+} OverheadNodes;
 
 typedef struct FactoryScene {
     Model models[MODEL_COUNT];
@@ -81,6 +89,7 @@ typedef struct FactoryScene {
     WorkerRig worker_rig;
     AsrsNodes asrs;
     WeldingNodes weld; /* feature 04 */
+    OverheadNodes overhead;
 } FactoryScene;
 
 bool scene_load(FactoryScene *s, const char *root_dir);

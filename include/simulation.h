@@ -16,6 +16,7 @@
 #include "agv.h"
 #include "asrs.h"
 #include "welding.h"
+#include "overhead.h"
 #include "collision.h"
 #include "conveyor.h"
 #include "energy.h"
@@ -27,7 +28,7 @@
 
 #define SIM_DT (1.0f / 120.0f)
 #define SIM_MAX_PRODUCTS 96
-#define SIM_MAX_OBSTACLES 64
+#define SIM_MAX_OBSTACLES 128
 #define SIM_EVENT_CAPACITY 64
 #define SIM_THROUGHPUT_BINS 20
 #define SIM_THROUGHPUT_BIN_SECONDS 30.0f
@@ -121,6 +122,7 @@ typedef struct FactoryLayout {
     AABB hall;          /* building floor extent: heat map grid (feature 7) */
     int high_bay_lamps; /* Lamp_* markers: lighting load of the energy model */
     WeldingLayout welding; /* feature 04: welding cell (present = false: none) */
+    OverheadLayout overhead; /* overhead conveyor (segment_count = 0: none) */
 } FactoryLayout;
 
 typedef struct {
@@ -232,6 +234,7 @@ typedef struct Simulation {
     Heatmap heatmap;    /* floor traffic heat map (src/heatmap.c) */
     WeldingCell welding; /* feature 04: Robot03 welding cell (src/welding.c) */
     DigitalTwin twin; /* OEE and predictive maintenance (src/oee.c, src/maintenance.c) */
+    Overhead overhead; /* power-and-free conveyor and finishing booth (src/overhead.c) */
 } Simulation;
 
 SimSettings sim_default_settings(void);

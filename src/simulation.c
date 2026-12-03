@@ -306,6 +306,12 @@ void sim_reset(Simulation *s)
     welding_reset(&s->welding, &L->welding, false);
     oee_reset(&s->twin.oee);
     maint_reset(s);
+    if (!overhead_init(&s->overhead, &L->overhead)) sim_log(s, EVENT_ALARM, "Overhead conveyor layout invalid");
+    /* Welding hands finished frames to the overhead conveyor when both exist. */
+    if (L->welding.present && L->overhead.segment_count > 0) {
+        welding_set_external_pickup(&s->welding, true);
+        s->overhead.auto_feed = false;
+    }
     sim_log(s, EVENT_INFO, "System reset: seed %u, conveyor %.2f m/s", settings.seed, settings.conveyor_speed);
     const float agv_battery[AGV_COUNT] = AGV_INITIAL_BATTERY;
     if (!agv_fleet_reset(&s->agv, &L->agv_map, agv_battery)) sim_log(s, EVENT_ALARM, "AGV fleet disabled: invalid roadmap");
@@ -1134,6 +1140,10 @@ void sim_step(Simulation *s, float dt)
         if (s->counters.spawned > released) asrs_request_retrieval(&s->asrs);
         asrs_step(&s->asrs, dt);
         welding_step(&s->welding, dt);
+        if (!s->overhead.auto_feed && welding_frame_ready(&s->welding) && overhead_load_station_free(&s->overhead) &&
+            welding_take_frame(&s->welding))
+            overhead_load_frame(&s->overhead);
+        overhead_step(&s->overhead, dt);
         update_conveyors(s, dt);
         maint_step(s, dt);
         if (!maint_station_halted(s, STATION_CNC)) update_cnc(s, dt);

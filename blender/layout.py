@@ -182,3 +182,33 @@ WELD_POWER_SOURCE = (-13.0, -7.6)
 WELD_FUME_COLUMN = (-13.4, -4.2)
 WELD_HOOD = (-10.5, -6.2, 2.5)                 # hood skirt bottom above the robot-side fixture
 WELD_LABEL = (-10.75, -3.3, 2.7)
+# --------------------------------------------------------------------------
+# Overhead power-and-free conveyor and finishing booth (feature 5). Free-track
+# running line (trolley wheels) is a clockwise rounded rectangle seen from
+# above: north on the west side (load), south on the east side (booth).
+# The C side rebuilds the path from Path_OH_S<k>_P<j> markers and the drop
+# sections from Spot_OH_* markers; keep OH_* here as the only source.
+# --------------------------------------------------------------------------
+OH_WEST_X = -7.0            # west straight: load drop section over the hand-off stand
+OH_EAST_X = 11.75           # east straight: through the booth
+OH_NORTH_Y = -3.9
+OH_SOUTH_Y = -9.6
+OH_TURN_RADIUS = 0.8
+OH_RUN_Z = 4.05             # free-track running line (power track I-beam above, to z 4.4)
+OH_HOOK_DROP = 0.22         # hook tips below the running line
+OH_HOOK_Z = 1.2             # hook height at the drop-section bottom
+OH_FRAME = (1.0, 0.6, 0.3)  # carried steel frame: length (along travel), width, height
+OH_FRAME_TUBE = 0.05
+OH_TABLE_Z = 0.9            # stand top = frame bottom at the stations
+OH_CARRIER_PITCH = 2.0      # must match OVERHEAD_CARRIER_PITCH in include/overhead.h
+# Drop sections along the travel direction (y on the straight): ramp in, flat
+# bottom start, flat bottom end, ramp out. The station stops mid-flat.
+OH_LOAD_DROP = (-7.65, -6.4, -6.0, -4.75)       # travelling north on x = OH_WEST_X; stop at y -6.2
+OH_UNLOAD_DROP = (-6.15, -7.35, -7.65, -8.8)    # travelling south on x = OH_EAST_X; stop at y -7.5
+OH_BOOTH = (9.0, 12.5, -10.0, -5.0)             # x0, x1, y0, y1
+OH_BOOTH_HEIGHT = 4.9
+OH_SPRAY_ZONE = (-5.0, -5.55, -6.1)             # spray zone in, coat stop, spray zone out (y on OH_EAST_X)
+OH_RACK_X = (9.3, 10.0)                         # unload rack inside the booth (open west front)
+OH_RACK_BAYS_Y = (-7.1, -8.3)
+OH_RACK_LEVELS_Z = (0.15, 0.85, 1.55)           # shelf tops
+OH_DRIVE_X = 2.0                                # caterpillar drive on the north straight

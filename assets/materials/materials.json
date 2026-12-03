@@ -74,6 +74,34 @@
   "uv_tile_m": 0.5
  },
  {
+  "name": "M_BoothFilterMedia",
+  "base_color": [
+   0.550000011920929,
+   0.5600000023841858,
+   0.5199999809265137
+  ],
+  "metallic": 0.0,
+  "roughness": 0.949999988079071,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_BoothPanelWhite",
+  "base_color": [
+   0.7400000095367432,
+   0.75,
+   0.7400000095367432
+  ],
+  "metallic": 0.15000000596046448,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
   "name": "M_BrushedAluminium",
   "base_color": [
    1.0,
@@ -470,6 +498,20 @@
    "brushed_metal_normal"
   ],
   "uv_tile_m": 0.4
+ },
+ {
+  "name": "M_OverheadFrame",
+  "base_color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "metallic": 0.550000011920929,
+  "roughness": 0.44999998807907104,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
  },
  {
   "name": "M_PackagingTape",
