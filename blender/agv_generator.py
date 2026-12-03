@@ -23,7 +23,7 @@ from mathutils import Euler
 
 from common import MeshBuilder, make_empty, make_object
 from layout import (AGV_COUNT, AGV_DECK_TOP, AGV_DOCKS, AGV_FG_BUFFER, AGV_LIFT, AGV_NODES, AGV_SEGMENTS,
-                    AGV_SIZE, AGV_STAND_TOP)
+                    AGV_SIZE, AGV_STAND_TOP, AGV_STANDS_ALONG_X, ASRS_BIN)
 
 PALLET_POOL = 6
 BIN_POOL = 4
@@ -34,7 +34,7 @@ GUIDE_WIDTH = 0.05
 GUIDE_Z = 0.004
 CHASSIS_BOTTOM = 0.03
 DOCK_CABINET_GAP = 0.85   # AGV centre to the charger cabinet face
-BIN_SIZE = (1.2, 0.8, 0.42)
+BIN_SIZE = (1.2, 0.8, 0.05)  # transfer tray under the AS/RS tote
 
 
 def _node(name):
@@ -95,13 +95,14 @@ def pallet_load_mesh(M, key):
 
 
 def bin_mesh(M, key):
+    """Transfer tray that spans the stand rails, carrying one AS/RS tote of raw castings."""
     L, W, H = BIN_SIZE
+    tw, td, th = ASRS_BIN
     b = MeshBuilder()
-    b.box_minmax((-L / 2, -W / 2, 0.0), (L / 2, W / 2, 0.05), M["galvanised"])
-    b.box_minmax((-L / 2 + 0.04, -W / 2 + 0.04, 0.05), (L / 2 - 0.04, W / 2 - 0.04, H), M["machine_blue"], 0.01)
-    for ix in range(3):
-        for iy in range(2):
-            b.box((-0.36 + ix * 0.36, -0.15 + iy * 0.3, H + 0.06), (0.3, 0.24, 0.12), M["cast_iron"], 0.01)
+    b.box_minmax((-L / 2, -W / 2, 0.0), (L / 2, W / 2, H), M["galvanised"])
+    b.box_minmax((-tw / 2, -td / 2, H), (tw / 2, td / 2, H + th), M["tote_blue"], 0.01)
+    for iy in range(2):
+        b.box((0, -0.18 + iy * 0.36, H + th + 0.05), (0.3, 0.24, 0.1), M["cast_iron"], 0.01)
     return b.to_mesh(key)
 
 
@@ -169,7 +170,7 @@ def build_agv(factory, machines, M):
     b = MeshBuilder()
     for name in ("PalletPick", "FinishedDrop", "RawDrop"):
         x, y = _node(name)
-        stand_mesh(b, M, x, y, along_y=True)
+        stand_mesh(b, M, x, y, along_y=name not in AGV_STANDS_ALONG_X)
     make_object("AGV_Stands", b.to_mesh("AGV_StandsMesh"), factory)
 
     # Vehicles, parked at their docks facing the charger (south).

@@ -296,6 +296,8 @@ void sim_reset(Simulation *s)
     s->push_stroke = s->push_gap + vec3_length(d);
 
     s->counters.throughput_head = 0;
+    workers_reset(&s->workers, &L->workers);
+    asrs_init(&s->asrs, &L->asrs);
     sim_log(s, EVENT_INFO, "System reset: seed %u, conveyor %.2f m/s", settings.seed, settings.conveyor_speed);
     const float agv_battery[AGV_COUNT] = AGV_INITIAL_BATTERY;
     if (!agv_fleet_reset(&s->agv, &L->agv_map, agv_battery)) sim_log(s, EVENT_ALARM, "AGV fleet disabled: invalid roadmap");
@@ -618,7 +620,9 @@ static void update_robots(Simulation *s, float dt)
                 object = &target;
             }
         }
-        unsigned ev = robot_update(rb, dt, object, s->layout.obstacles, s->layout.obstacle_count);
+        float rdt = dt * workers_speed_scale(&s->workers, r);
+        if (rdt <= 0.0f) continue; /* protective stop: the robot holds its pose */
+        unsigned ev = robot_update(rb, rdt, object, s->layout.obstacles, s->layout.obstacle_count);
         if (ev & ROBOT_EVENT_GRASPED) on_grasp(s, r);
         if (ev & ROBOT_EVENT_GRASP_FAILED) on_grasp_failed(s, r);
         if (ev & ROBOT_EVENT_RELEASED) on_release(s, r);
@@ -1113,17 +1117,26 @@ void sim_step(Simulation *s, float dt)
     if (s->run == SIM_RUNNING) {
         s->time += dt;
         s->run_time += dt;
+        int released = s->counters.spawned;
         update_spawner(s, dt);
+        if (s->counters.spawned > released) asrs_request_retrieval(&s->asrs);
+        asrs_step(&s->asrs, dt);
         update_conveyors(s, dt);
         update_cnc(s, dt);
         update_cap_feeder(s, dt);
+        workers_step(&s->workers, s, dt);
         schedule_robots(s);
         update_robots(s, dt);
         update_inspection(s, dt);
         update_sorter(s, dt);
         update_packaging(s, dt);
         update_palletizer(s, dt);
+        FloorBody people[AGV_MAX_EXTERNAL];
+        agv_set_external_bodies(&s->agv, people, workers_floor_bodies(&s->workers, people, AGV_MAX_EXTERNAL));
+        agv_set_raw_source(&s->agv, s->layout.asrs.present, asrs_bin_ready(&s->asrs));
         agv_step(&s->agv, dt);
+        for (int n = agv_take_raw_pickups(&s->agv); n > 0; --n)
+            if (!asrs_take_bin(&s->asrs)) sim_log(s, EVENT_ALARM, "AGV lifted a raw bin the AS/RS did not have");
         AgvEvent ev;
         while (agv_pop_event(&s->agv, &ev)) sim_log(s, (EventSeverity)ev.severity, "%s", ev.text);
 

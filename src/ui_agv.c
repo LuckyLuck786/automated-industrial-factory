@@ -15,7 +15,7 @@ static Color state_colour(AgvState st)
 {
     switch (st) {
     case AGV_ST_DRIVING: case AGV_ST_PIVOT: case AGV_ST_LIFT: case AGV_ST_LOWER: return UI_GREEN;
-    case AGV_ST_SLOW: case AGV_ST_WAIT_TRAFFIC: return UI_AMBER;
+    case AGV_ST_SLOW: case AGV_ST_WAIT_TRAFFIC: case AGV_ST_WAIT_LOAD: return UI_AMBER;
     case AGV_ST_STOPPED: return UI_RED;
     case AGV_ST_CHARGING: return UI_STEEL;
     default: return UI_BLUE;

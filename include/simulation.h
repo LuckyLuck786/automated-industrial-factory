@@ -14,10 +14,12 @@
 #include <stdint.h>
 
 #include "agv.h"
+#include "asrs.h"
 #include "collision.h"
 #include "conveyor.h"
 #include "production.h"
 #include "robot.h"
+#include "workers.h"
 
 #define SIM_DT (1.0f / 120.0f)
 #define SIM_MAX_PRODUCTS 96
@@ -110,6 +112,8 @@ typedef struct FactoryLayout {
     int obstacle_count;
 
     AgvRoadmap agv_map; /* empty: no AGV fleet (palletiser exchanges pallets by itself) */
+    WorkerLayout workers; /* walkway graph, schedules, cells and light curtains */
+    AsrsLayout asrs; /* AS/RS high-bay store (present = false: none) */
 } FactoryLayout;
 
 typedef struct {
@@ -215,6 +219,8 @@ typedef struct Simulation {
     unsigned alarms;
 
     AgvFleet agv;
+    Workers workers; /* people on the floor and the robots' safety speed scale */
+    Asrs asrs; /* high-bay store feeding raw bins (src/asrs.c) */
 } Simulation;
 
 SimSettings sim_default_settings(void);

@@ -45,7 +45,7 @@
 /* Kinematics and safety (SI units). */
 #define AGV_CRUISE_SPEED 1.2f        /* m/s empty, driving forwards */
 #define AGV_LOADED_SPEED 0.9f        /* m/s with a pallet or bin */
-#define AGV_REVERSE_SPEED 0.4f       /* m/s driving backwards */
+#define AGV_REVERSE_SPEED 0.6f       /* m/s driving backwards */
 #define AGV_ACCEL 0.5f               /* m/s^2 */
 #define AGV_DECEL 0.6f               /* m/s^2 */
 #define AGV_LATERAL_ACCEL 0.3f       /* m/s^2: curve speed limit v = sqrt(a_lat / kappa) */
@@ -58,6 +58,7 @@
 #define AGV_FIELD_MARGIN 0.1f        /* m added to the half width of the fields */
 #define AGV_LIFT_TIME 1.5f           /* s to raise or lower the deck */
 #define AGV_MIN_LANE 1.75f           /* m: shortest lane (adjacent stopped AGVs never touch) */
+#define AGV_DOCK_TOLERANCE 0.05f     /* m: end-on docking gap counted as touching the machine */
 #define AGV_ENVELOPE_HEIGHT 1.3f     /* m: obstacles lower than this block the lanes */
 
 /* Battery (fraction of capacity). */
@@ -130,6 +131,7 @@ typedef enum {
     AGV_ST_LIFT,
     AGV_ST_LOWER,
     AGV_ST_CHARGING,
+    AGV_ST_WAIT_LOAD, /* at the AS/RS P&D, no outbound bin yet */
     AGV_ST_COUNT
 } AgvState;
 typedef enum { AGV_ACT_NONE, AGV_ACT_LIFT_PALLET, AGV_ACT_LOWER_PALLET, AGV_ACT_LIFT_BIN, AGV_ACT_LOWER_BIN } AgvAction;
@@ -224,6 +226,9 @@ typedef struct AgvFleet {
     /* raw bins */
     int raw_pending, raw_requested, raw_coalesced, raw_delivered;
     int drop_bin;            /* bin on the C1 drop stand, -1 none */
+    bool raw_gated;          /* raw picks wait for a bin from the AS/RS */
+    bool raw_source_ready;   /* an outbound bin waits at the P&D */
+    int raw_taken;           /* bins lifted since agv_take_raw_pickups() */
     AgvLoadItem bins[AGV_BIN_POOL];
 
     int pallets_delivered;
@@ -269,6 +274,10 @@ AgvPalletSpot agv_pallet_spot(const AgvFleet *f);
 
 /* Interfaces for other features. */
 void agv_request_raw_run(AgvFleet *f);
+/* AS/RS coupling: with gated = true a raw pick waits until bin_ready; the caller removes
+ * the bins the AGVs lifted (agv_take_raw_pickups returns that count and clears it). */
+void agv_set_raw_source(AgvFleet *f, bool gated, bool bin_ready);
+int agv_take_raw_pickups(AgvFleet *f);
 int agv_floor_bodies(const AgvFleet *f, FloorBody *out, int max);
 void agv_set_external_bodies(AgvFleet *f, const FloorBody *bodies, int n);
 

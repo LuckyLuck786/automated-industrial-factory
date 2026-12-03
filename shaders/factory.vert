@@ -4,6 +4,7 @@
 layout(location = 0) in vec3 a_position;
 layout(location = 1) in vec3 a_normal;
 layout(location = 2) in vec2 a_uv;
+layout(location = 3) in vec4 a_tangent; // feature 10: xyz tangent, w handedness
 
 uniform mat4 u_model;
 uniform mat4 u_normal_matrix;          // inverse-transpose of u_model
@@ -16,6 +17,7 @@ out vec3 v_world;
 out vec3 v_normal;
 out vec2 v_uv;
 out vec4 v_light_clip;
+out vec4 v_tangent; // feature 10
 
 void main()
 {
@@ -23,6 +25,10 @@ void main()
     v_world = world.xyz;
     v_normal = mat3(u_normal_matrix) * a_normal;
     v_uv = a_uv + u_uv_offset;
+    // feature 10: tangents are surface directions (3x3 model matrix); a mirroring
+    // matrix flips the handedness of the frame.
+    mat3 m3 = mat3(u_model);
+    v_tangent = vec4(m3 * a_tangent.xyz, a_tangent.w * (determinant(m3) < 0.0 ? -1.0 : 1.0));
     v_light_clip = u_light_view_projection * world;
     gl_Position = u_projection * u_view * world;
 }

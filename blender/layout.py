@@ -86,15 +86,80 @@ AGV_NODES = {
     "WSE1": (14.2, -11.3), "WSE2": (14.2, -9.5),
     "PalletSouth": (18.85, -9.5), "PalletPick": PALLET_CENTER, "PalletNorth": (18.85, -4.8),
     "FGNorth": (23.1, -4.8), "FinishedDrop": (23.1, -11.0),
-    "NE": (18.85, 10.2), "N1": (6.0, 10.2), "N2": (-6.0, 10.2), "N3": (-11.8, 10.2),
-    "RawPick": (-14.5, 10.2), "RawWest": (-17.4, 10.0), "RawDrop": (-17.4, 7.4), "Park1": (-14.5, 7.9),
+    "NE": (18.85, 10.2), "N1": (6.0, 10.2), "N2": (-6.0, 10.2), "N3": (-11.8, 10.2), "Park1": (6.0, 12.2),
+    "NW1": (-11.8, 7.8), "RawJ": (-14.5, 7.8),
+    # End-on under the AS/RS outbound P&D lane (frame ends at y 10.25): the AGV nose stops at the lane end.
+    "RawPick": (-14.5, 10.25 - AGV_SIZE[0] / 2),
+    # C1 load point, approached heading west (rails along x) beside the raw staging pallets.
+    "RawDrop": (-17.4, 7.4),
 }
+AGV_STANDS_ALONG_X = ("RawDrop",)  # stands whose rails run east-west
 
 # Guide-path segments; each becomes two directed lanes (AGVLane_<a>_<b>, AGVLane_<b>_<a>).
 AGV_SEGMENTS = (
     ("Dock1", "JD1"), ("Dock2", "JD2"), ("Dock3", "JD3"), ("JD1", "JD2"), ("JD2", "JD3"),
     ("JD3", "WSE1"), ("WSE1", "WSE2"), ("WSE2", "PalletSouth"), ("PalletSouth", "PalletPick"),
     ("PalletPick", "PalletNorth"), ("PalletNorth", "FGNorth"), ("FGNorth", "FinishedDrop"),
-    ("PalletNorth", "NE"), ("NE", "N1"), ("N1", "N2"), ("N2", "N3"), ("N3", "RawPick"),
-    ("RawPick", "Park1"), ("RawPick", "RawWest"), ("RawWest", "RawDrop"),
+    ("PalletNorth", "NE"), ("NE", "N1"), ("N1", "N2"), ("N2", "N3"), ("N1", "Park1"),
+    ("N3", "NW1"), ("NW1", "RawJ"), ("RawJ", "RawPick"), ("RawJ", "RawDrop"),
 )
+# ---------------------------------------------------------------------------
+# Feature 2: workers. Walkway graph nodes (exported as Spot_Worker_<name>
+# markers on the floor) and the light curtains across the robot-cell gates.
+# Routes and schedules over these nodes live in src/workers.c.
+# ---------------------------------------------------------------------------
+WORKER_WAYPOINTS = {
+    "Op_Door": (-16.4, -10.3),        # outside the control-room glazing, by the e-stop panel
+    "Walk_South": (-16.0, -9.2),      # north-south walkway x -17..-15
+    "Walk_Junction": (-16.0, -11.3),
+    "Aisle_West": (-16.0, 1.1),       # main aisle, north lane (columns at y = 0)
+    "Aisle_C1": (-13.5, 1.1),
+    "Line_C1": (-13.5, 4.6),          # operator check point south of infeed C1
+    "Aisle_Cell01": (-8.0, 1.1),
+    "Gate01": (-8.0, 2.9),            # wait here for the Robot 01 protective stop
+    "Cell01_Work": (-8.0, 4.4),
+    "Aisle_Cell02": (4.0, 1.1),
+    "Gate02": (4.0, 2.9),
+    "Cell02_Work": (4.0, 4.4),
+    "Aisle_Inspect": (9.0, 1.1),
+    "Inspect": (9.0, 4.4),
+    "Aisle_Sort": (12.5, 1.1),
+    "Sort": (12.5, 4.4),
+    "Aisle_East": (14.2, 1.1),
+    "Pack": (14.9, -1.0),
+    "Pallet_West": (15.0, -7.4),
+    "Maint_South": (-6.6, -11.3),
+    "Maint_Entry": (-6.6, -15.15),
+    "Maint_Bench": (-4.4, -15.15),
+}
+# Light curtain emitter (A) and receiver (B) inside the south gate openings.
+LIGHT_CURTAINS = {
+    "01": ((-8.36, 3.7), (-7.64, 3.7)),
+    "02": ((3.64, 3.7), (4.36, 3.7)),
+}
+LIGHT_CURTAIN_HEIGHT = (0.15, 1.75)
+# Where each worker model stands in the .blend (the simulation moves them).
+WORKER_START = {"Worker01": "Op_Door", "Worker02": "Maint_Bench", "Worker03": "Inspect", "Worker04": "Aisle_West"}
+# --------------------------------------------------------------------------
+# AS/RS high-bay store (feature 3): one stacker-crane aisle along X between a
+# south and a north single-deep rack row; P&D lanes through the south row.
+# --------------------------------------------------------------------------
+ASRS_AREA = (-18.0, -11.0, 11.0, 15.0)      # x0, x1, y0, y1
+ASRS_BAYS = 7
+ASRS_LEVELS = 6
+ASRS_BAY_PITCH = 0.85
+ASRS_BAY0_X = -14.5 - 3 * ASRS_BAY_PITCH    # bay 3 is the outbound P&D bay at x = -14.5
+ASRS_LEVEL0 = 1.40                          # seat (bin bottom) of the lowest storage level
+ASRS_LEVEL_PITCH = 0.75
+ASRS_AISLE_Y = 13.0
+ASRS_SOUTH_ROW = (11.15, 12.35)             # rack frame back, aisle face
+ASRS_NORTH_ROW = (13.65, 14.85)             # aisle face, rack frame back
+ASRS_SLOT_Y = (11.75, 14.25)                # bin centre depth: south, north
+ASRS_RACK_TOP = 5.90
+ASRS_RAIL_X = (-17.9, -11.1)                # floor and top guide rail ends
+ASRS_LANE_TOP = 0.75                        # P&D roller top = bin bottom
+ASRS_OUT_X = -14.5                          # outbound lane (AGV pick-up)
+ASRS_IN_X = ASRS_OUT_X - ASRS_BAY_PITCH     # inbound lane in the next bay west
+ASRS_PD = (-14.5, 10.7)                     # AGV contract: outbound bin waits here
+ASRS_LANE_END_Y = 10.25                     # discharge end of both lanes
+ASRS_BIN = (0.60, 0.80, 0.42)               # tote: x width, y depth, height

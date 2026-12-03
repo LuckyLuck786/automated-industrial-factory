@@ -146,7 +146,7 @@ void agv_state_rgb(AgvState st, float time, float out[3])
     switch (st) {
     case AGV_ST_DRIVING: case AGV_ST_PIVOT: case AGV_ST_LIFT: case AGV_ST_LOWER:
         out[0] = 0.10f; out[1] = 1.30f; out[2] = 0.30f; break;
-    case AGV_ST_SLOW: case AGV_ST_WAIT_TRAFFIC:
+    case AGV_ST_SLOW: case AGV_ST_WAIT_TRAFFIC: case AGV_ST_WAIT_LOAD:
         out[0] = 1.40f; out[1] = 0.70f; out[2] = 0.05f; break;
     case AGV_ST_STOPPED:
         out[0] = 1.60f * blink; out[1] = 0.08f * blink; out[2] = 0.06f * blink; break;

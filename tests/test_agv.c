@@ -14,15 +14,15 @@ static const struct { const char *name; float x, y; } NODES[] = {
     {"WSE1", 14.2f, -11.3f}, {"WSE2", 14.2f, -9.5f},
     {"PalletSouth", 18.85f, -9.5f}, {"PalletPick", 18.85f, -7.35f}, {"PalletNorth", 18.85f, -4.8f},
     {"FGNorth", 23.1f, -4.8f}, {"FinishedDrop", 23.1f, -11.0f},
-    {"NE", 18.85f, 10.2f}, {"N1", 6.0f, 10.2f}, {"N2", -6.0f, 10.2f}, {"N3", -11.8f, 10.2f},
-    {"RawPick", -14.5f, 10.2f}, {"RawWest", -17.4f, 10.0f}, {"RawDrop", -17.4f, 7.4f}, {"Park1", -14.5f, 7.9f},
+    {"NE", 18.85f, 10.2f}, {"N1", 6.0f, 10.2f}, {"N2", -6.0f, 10.2f}, {"N3", -11.8f, 10.2f}, {"Park1", 6.0f, 12.2f},
+    {"NW1", -11.8f, 7.8f}, {"RawJ", -14.5f, 7.8f}, {"RawPick", -14.5f, 9.6f}, {"RawDrop", -17.4f, 7.4f},
 };
 static const char *SEGMENTS[][2] = {
     {"Dock1", "JD1"}, {"Dock2", "JD2"}, {"Dock3", "JD3"}, {"JD1", "JD2"}, {"JD2", "JD3"},
     {"JD3", "WSE1"}, {"WSE1", "WSE2"}, {"WSE2", "PalletSouth"}, {"PalletSouth", "PalletPick"},
     {"PalletPick", "PalletNorth"}, {"PalletNorth", "FGNorth"}, {"FGNorth", "FinishedDrop"},
-    {"PalletNorth", "NE"}, {"NE", "N1"}, {"N1", "N2"}, {"N2", "N3"}, {"N3", "RawPick"},
-    {"RawPick", "Park1"}, {"RawPick", "RawWest"}, {"RawWest", "RawDrop"},
+    {"PalletNorth", "NE"}, {"NE", "N1"}, {"N1", "N2"}, {"N2", "N3"}, {"N1", "Park1"},
+    {"N3", "NW1"}, {"NW1", "RawJ"}, {"RawJ", "RawPick"}, {"RawJ", "RawDrop"},
 };
 
 static Vec3 gl(float x, float y) { return vec3(x, 0.0f, -y); }
@@ -61,9 +61,9 @@ static void test_roadmap_and_validation(void)
 {
     AgvRoadmap m;
     build_plant_map(&m);
-    CHECK(m.node_count == 21);
-    CHECK(m.lane_count == 40);
-    CHECK(m.segment_count == 20);
+    CHECK(m.node_count == 22);
+    CHECK(m.lane_count == 42);
+    CHECK(m.segment_count == 21);
     CHECK(m.nodes[agv_roadmap_find(&m, "Dock2")].kind == AGV_NODE_DOCK);
     CHECK(m.nodes[agv_roadmap_find(&m, "PalletPick")].kind == AGV_NODE_PALLET_PICK);
     CHECK(m.nodes[agv_roadmap_find(&m, "N2")].kind == AGV_NODE_WAYPOINT);

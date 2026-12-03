@@ -13,6 +13,9 @@
  *   4. transparent   - glass and covers, blended, depth write off
  *   5. effects       - additive inspection light sheet
  *   6. overlay lines - debug frames, OBBs, Bezier paths
+ *   (feature 10) passes 2-6 except the on-top lines render into the off-screen
+ *   multisampled HDR target of post.h; renderer_composite() then tone-maps it into
+ *   the window viewport and draws the on-top lines.
  */
 
 #include <stdbool.h>
@@ -21,6 +24,8 @@
 #include "collision.h"
 #include "lighting.h"
 #include "model_loader.h"
+#include "ssao.h"
+#include "post.h" /* feature 10 */
 
 #define RENDER_MAX_INSTANCES 512
 #define RENDER_MAX_BEAMS 4
@@ -29,8 +34,10 @@
 typedef struct {
     bool shadows, ambient, diffuse, specular;
     bool show_roof;
-    int debug_view; /* 0 shaded, 1 normals, 2 depth, 3 albedo */
+    int debug_view; /* 0 shaded, 1 normals, 2 depth, 3 albedo, 4 ambient occlusion only */
     bool wireframe;
+    bool ssao; /* SSAO (feature 09): darken ambient light by screen-space occlusion */
+    bool normal_maps, bloom, reflections; /* feature 10: post-processing toggles */
 } RenderSettings;
 
 typedef struct {
@@ -49,7 +56,9 @@ typedef struct {
 } LineVertex;
 
 /* GPU timer-query sections, used only by the --bench profiler. */
-typedef enum { RENDER_PASS_SHADOW, RENDER_PASS_OPAQUE, RENDER_PASS_BLEND, RENDER_PASS_UI, RENDER_PASS_COUNT } RenderPass;
+typedef enum { RENDER_PASS_SHADOW, RENDER_PASS_OPAQUE, RENDER_PASS_BLEND, RENDER_PASS_UI,
+               RENDER_PASS_SSAO, /* SSAO (feature 09): prepass, occlusion and blur */
+               RENDER_PASS_COUNT } RenderPass;
 
 typedef struct {
     Vec3 corners[4]; /* emitter edge first (uv.y = 0), then the far edge */
@@ -60,7 +69,12 @@ typedef struct {
 /* Main shader variants. The opaque one contains no discard, so tile-based GPUs
  * can skip shading fragments that end up hidden; alpha-tested and blended
  * materials use the variant compiled with ALPHA_TEST. */
-typedef enum { FACTORY_OPAQUE, FACTORY_ALPHA_TEST, FACTORY_VARIANT_COUNT } FactoryVariant;
+typedef enum { FACTORY_OPAQUE, FACTORY_ALPHA_TEST,
+               /* SSAO (feature 09): normal + depth prepass shaders, same uniform names */
+               FACTORY_SSAO_PREPASS, FACTORY_SSAO_PREPASS_ALPHA_TEST,
+               FACTORY_VARIANT_COUNT } FactoryVariant;
+
+#define RENDER_AO_TEXTURE_UNIT 7 /* SSAO result sampled by factory.frag */
 
 typedef struct {
     int model, normal, view, projection, light_vp, uv_offset;
@@ -69,6 +83,8 @@ typedef struct {
     int point_count, point_pos, point_color, point_range;
     int shadow_map, shadows, shadow_texel, fog_color, fog_density;
     int enable_ambient, enable_diffuse, enable_specular, debug_view, znear, zfar;
+    int ao_tex, ssao, ao_viewport; /* SSAO (feature 09) */
+    int has_normal_tex, normal_tex, normal_scale; /* feature 10 */
 } FactoryUniforms;
 
 typedef struct Renderer {
@@ -101,6 +117,9 @@ typedef struct Renderer {
 
     bool profile; /* time each RenderPass on the GPU (--bench) */
     unsigned pass_query[RENDER_PASS_COUNT];
+
+    Ssao ssao; /* SSAO (feature 09) targets and passes */
+    PostFX post; /* feature 10: HDR target, bloom, floor reflections, tone mapping */
 } Renderer;
 
 bool renderer_init(Renderer *r, const char *root_dir);
@@ -119,7 +138,14 @@ void renderer_beam(Renderer *r, const Vec3 corners[4], Vec3 color, float intensi
  * shadow target in between would split the window's render pass and make the GPU
  * store and reload the whole multisampled colour and depth buffers. */
 void renderer_draw_shadows(Renderer *r, Model *const *models, int model_count);
+/* SSAO (feature 09): half-resolution normal/depth prepass, occlusion and blur. Call
+ * after renderer_draw_shadows and before the window framebuffer is cleared. */
+void renderer_draw_ssao(Renderer *r, Model *const *models, int model_count);
 void renderer_draw(Renderer *r, Model *const *models, int model_count);
+/* feature 10: renderer_draw() renders off-screen (HDR target, bloom, reflections), so it
+ * runs before the window clear; after the clear, renderer_composite() tone-maps the
+ * scene into the window viewport and draws the always-on-top lines. */
+void renderer_composite(Renderer *r);
 
 /* GPU profiling: no-ops unless r->profile. Results block until the GPU is done. */
 void renderer_pass_begin(Renderer *r, RenderPass pass);

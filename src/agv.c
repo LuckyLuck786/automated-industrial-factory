@@ -27,7 +27,8 @@
 #define CORNER_SHRINK 0.8f          /* fillet cut-back reduction per fitting step */
 
 static const char *STATE_NAMES[AGV_ST_COUNT] = {"Idle", "Waiting for traffic", "Driving", "Slow (warning field)",
-                                                "Protective stop", "Pivoting", "Lifting", "Lowering", "Charging"};
+                                                "Protective stop", "Pivoting", "Lifting", "Lowering", "Charging",
+                                                "Waiting for AS/RS bin"};
 static const char *TASK_NAMES[] = {"none", "Pallet to finished goods", "Raw bin to C1", "Charge", "Park"};
 
 const char *agv_state_name(AgvState s) { return (s >= 0 && s < AGV_ST_COUNT) ? STATE_NAMES[s] : "?"; }
@@ -199,6 +200,16 @@ static bool box_contains_xz(AABB b, Vec3 p)
     return p.x >= b.min.x && p.x <= b.max.x && p.z >= b.min.z && p.z <= b.max.z;
 }
 
+/* A machine served at a handoff spot: it contains the spot (the palletiser gantry above the
+ * stand) or the AGV docks end-on against it (the AS/RS P&D lane). Lanes into it are exempt. */
+static bool serves_spot(const AgvRoadmap *m, AABB box, const AgvNode *n)
+{
+    if (!is_handoff(n->kind)) return false;
+    float dx = fmaxf(fmaxf(box.min.x - n->pos.x, n->pos.x - box.max.x), 0.0f);
+    float dz = fmaxf(fmaxf(box.min.z - n->pos.z, n->pos.z - box.max.z), 0.0f);
+    return sqrtf(dx * dx + dz * dz) <= m->geom.half_length + AGV_DOCK_TOLERANCE;
+}
+
 static float load_half_across(const AgvGeometry *g) { return maxf(g->pallet_size.x, g->bin_size.x) * 0.5f; }
 static float load_half_along(const AgvGeometry *g) { return maxf(g->pallet_size.z, g->bin_size.z) * 0.5f; }
 static float clearance_radius(const AgvGeometry *g)
@@ -254,7 +265,7 @@ static int corner_blocked(const AgvRoadmap *m, const AgvLane *in, const AgvLane 
         if (obstacles[o].min.y >= AGV_ENVELOPE_HEIGHT || box_contains_xz(obstacles[o], c)) continue;
         bool served = false;
         for (int e = 0; e < 2; ++e)
-            if (is_handoff(ends[e]->kind) && box_contains_xz(obstacles[o], ends[e]->pos)) served = true;
+            if (serves_spot(m, obstacles[o], ends[e])) served = true;
         if (served) continue;
         AABB box = obstacles[o];
         box.min.x -= g->half_width; box.min.z -= g->half_width;
@@ -299,9 +310,7 @@ bool agv_roadmap_validate(const AgvRoadmap *m, const AABB *obstacles, const char
         for (int o = 0; o < obstacle_count; ++o) {
             if (obstacles[o].min.y >= AGV_ENVELOPE_HEIGHT) continue; /* overhead */
             /* A machine that the AGV serves from underneath (the palletiser gantry) contains the spot. */
-            if ((is_handoff(a->kind) && box_contains_xz(obstacles[o], a->pos)) ||
-                (is_handoff(b->kind) && box_contains_xz(obstacles[o], b->pos)))
-                continue;
+            if (serves_spot(m, obstacles[o], a) || serves_spot(m, obstacles[o], b)) continue;
             if (agv_segment_hits_box(a->pos, b->pos, obstacles[o], g->half_width)) {
                 snprintf(err, (size_t)err_size, "lane %s -> %s crosses obstacle '%s' (inflated by %.2f m)", a->name,
                          b->name, names ? names[o] : "?", g->half_width);
@@ -834,6 +843,19 @@ void agv_request_raw_run(AgvFleet *f)
     f->raw_pending++;
 }
 
+void agv_set_raw_source(AgvFleet *f, bool gated, bool bin_ready)
+{
+    f->raw_gated = gated;
+    f->raw_source_ready = bin_ready;
+}
+
+int agv_take_raw_pickups(AgvFleet *f)
+{
+    int n = f->raw_taken;
+    f->raw_taken = 0;
+    return n;
+}
+
 /* ------------------------------------------------------------------ */
 /* Missions and dispatching                                             */
 /* ------------------------------------------------------------------ */
@@ -999,6 +1021,10 @@ static bool do_action(AgvFleet *f, Agv *a, float dt)
             f->spot_pallet = -1;
             f->pallet_spot = AGV_SPOT_LIFTED;
         } else if (act == AGV_ACT_LIFT_BIN) {
+            if (f->raw_gated && !f->raw_source_ready) {
+                a->state = AGV_ST_WAIT_LOAD;
+                return false;
+            }
             int b = free_item(f->bins, AGV_BIN_POOL);
             if (b < 0) {
                 push_event(f, 2, "AGV%02d: no free raw bin in the pool", a->id + 1);
@@ -1009,7 +1035,9 @@ static bool do_action(AgvFleet *f, Agv *a, float dt)
             f->bins[b].agv = a->id;
             a->load = AGV_LOAD_BIN;
             a->load_item = b;
-            a->lift = 1.0f; /* the AS/RS shuttle puts the bin onto the raised deck */
+            a->lift = 1.0f; /* the AS/RS lane rolls the bin onto the raised deck */
+            f->raw_source_ready = false;
+            f->raw_taken++;
         }
     }
     a->state = lifting ? AGV_ST_LIFT : AGV_ST_LOWER;

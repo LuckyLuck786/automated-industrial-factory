@@ -26,6 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from common import (PROJECT_ROOT, MeshBuilder, collection, generate_textures, make_empty,  # noqa: E402
                     make_object, material_records, reset_scene, rotate_mesh_x90, text_mesh)
+from asrs_generator import build_asrs  # noqa: E402
 from conveyor_generator import build_belt_conveyor, build_curve_conveyor, build_roller_conveyor  # noqa: E402
 from layout import (BELT_TOP, BELT_WIDTH, BUILDING_HEIGHT, BUILDING_X, BUILDING_Y, C1, C2, C3, C4,  # noqa: E402
                     CAP_FEEDER, CNC_FIXTURE, ASM_FIXTURE, COLUMN_X, CONTROL_ROOM, CURVE_CENTER,
@@ -36,6 +37,7 @@ from materials import build_materials  # noqa: E402
 from robot_generator import build_robot  # noqa: E402
 from agv_generator import build_agv  # noqa: E402
 from layout import AGV_FORKLIFT_PARK, AGV_PALLET_DECK_Z, AGV_PALLET_GAP_HALF  # noqa: E402
+from worker_generator import build_workers  # noqa: E402
 
 EXPORT_DIR = os.path.join(PROJECT_ROOT, "blender", "exports")
 ROOF = {"roof": 1, "noshadow": 1}
@@ -711,7 +713,9 @@ def main():
     build_utilities(factory, M)
     build_conveyors(factory, M)
     build_markers(factory)
+    build_asrs(factory, machines, M, collection_markers(factory))
     build_machines(machines, M)
+    build_workers(factory, machines)
     for name, (pos, yaw) in ROBOTS.items():
         build_robot(name, pos, yaw, robots, M)
     build_products(products, M)
