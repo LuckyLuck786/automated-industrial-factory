@@ -443,7 +443,7 @@ void ui_welding_panel(Application *app, Rect r)
     snprintf(buf, sizeof(buf), "%.2f mm", w->max_weld_error * 1000.0f);
     pair(ui, x + hw + 16, y, hw, "Seam IK max", buf, w->max_weld_error < WELD_IK_TOLERANCE ? UI_GREEN : UI_RED);
     y += 18;
-    pair(ui, x, y, hw, "Light curtain", w->op_state == WO_LOADING ? "OPERATOR IN" : "CLEAR",
+    pair(ui, x, y, hw, "Curtain", w->op_state == WO_LOADING ? "OPERATOR IN" : "CLEAR",
          w->op_state == WO_LOADING ? UI_AMBER : UI_GREEN);
     snprintf(buf, sizeof(buf), "%d", w->collision_steps);
     pair(ui, x + hw + 16, y, hw, "Collisions", buf, w->collision_steps ? UI_RED : UI_GREEN);
