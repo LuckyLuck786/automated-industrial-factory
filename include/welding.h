@@ -113,6 +113,7 @@ typedef struct {
     bool welded;
     Mat4 transform;            /* feet bottom centre, frame axes */
     float seam_progress[WELD_MAX_SEAMS];                      /* 0..1 welded fraction */
+    bool seam_reversed[WELD_MAX_SEAMS];                       /* welded from marker B towards A */
     float bead_time[WELD_MAX_SEAMS][WELD_BEAD_SEGMENTS];      /* sim time each segment was laid, < 0 not yet */
 } WeldFrame;
 

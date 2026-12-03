@@ -227,7 +227,7 @@ static void begin_transfer(WeldingCell *w)
  * back. Each seam keeps its own tangent, normal and lateral direction. */
 static void plan_seams(WeldingCell *w, int frame)
 {
-    const WeldFrame *f = &w->frames[frame];
+    WeldFrame *f = &w->frames[frame];
     Vec3 centre = mat4_get_translation(f->transform);
     Vec3 axis = vec3_normalize(mat4_get_column3(f->transform, 2));
     Vec3 normal = vec3_normalize(mat4_get_column3(f->transform, 1));
@@ -254,7 +254,8 @@ static void plan_seams(WeldingCell *w, int frame)
         Vec3 a, b;
         welding_seam_world(w, f, j, &a, &b);
         Vec3 dir = near[j] ? axis : vec3_scale(axis, -1.0f);
-        if (vec3_dot(vec3_sub(b, a), dir) < 0.0f) { Vec3 t = a; a = b; b = t; }
+        f->seam_reversed[j] = vec3_dot(vec3_sub(b, a), dir) < 0.0f;
+        if (f->seam_reversed[j]) { Vec3 t = a; a = b; b = t; }
         WeldSeamPath *p = &w->path[i];
         p->a = a;
         p->b = b;

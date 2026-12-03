@@ -34,6 +34,15 @@ typedef struct {
     OrbitPose view;
 } SceneZone;
 
+/* Welding cell nodes (feature 04), bound and posed by src/ui_welding.c */
+typedef struct {
+    NodeRef robot_base, joint[KIN_DOF], tcp, torch, lamp;
+    NodeRef turntable, shuttle, fork;
+    NodeRef clamp[WELD_FIXTURES][WELD_CLAMPS_PER_FIXTURE];
+    int mesh_frame, mesh_bead;
+    float bead_length; /* template length along x */
+} WeldingNodes;
+
 /* AS/RS nodes, bound and posed by src/ui_asrs.c */
 #define ASRS_POOL_BINS (2 * ASRS_LANE_CAPACITY)
 typedef struct {
@@ -69,6 +78,7 @@ typedef struct {
     AABB building;
     WorkerRig worker_rig;
     AsrsNodes asrs;
+    WeldingNodes weld; /* feature 04 */
 } FactoryScene;
 
 bool scene_load(FactoryScene *s, const char *root_dir);

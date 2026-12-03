@@ -67,8 +67,8 @@ static WeldingLayout fixture_layout(void)
         float fx = f ? -10.5f : -8.7f;
         for (int sx = -1; sx <= 1; sx += 2)
             for (int sy = -1; sy <= 1; sy += 2)
-                box_gl(&L, true, fx + sx * 0.27f, -6.2f + sy * 0.40f - 0.03f, 0.73f, fx + sx * 0.46f,
-                       -6.2f + sy * 0.40f + 0.03f, 1.02f);
+                box_gl(&L, true, fx + sx * 0.27f, -6.2f + sy * 0.30f - 0.03f, 0.73f, fx + sx * 0.46f,
+                       -6.2f + sy * 0.30f + 0.03f, 1.02f);
     }
     return L;
 }

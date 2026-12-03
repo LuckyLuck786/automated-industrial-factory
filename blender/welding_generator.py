@@ -40,9 +40,9 @@ FOOT_H = 0.08
 FRAME_H = FOOT_H + TUBE
 # Clamps press the rails between the seams; the shuttle forks pass under the
 # rails between the feet and the middle cross member.
-CLAMP_Y = 0.40
+CLAMP_Y = 0.30
 CLAMP_X = 0.43
-FORK_Y = 0.28
+FORK_Y = 0.18
 FORK_DROP = 0.015             # fork top below the rail bottom while sliding in
 FORK_BACK = 0.55              # carriage face east of the frame centre
 FORK_TIP = -0.45

@@ -31,11 +31,17 @@ typedef struct {
     float point_range[LIGHT_MAX_POINT];
 
     AABB shadow_bounds; /* region covered by the shadow map */
+
+    /* feature 04: one dynamic light (welding arc), takes the last point-light slot while on */
+    bool extra_on;
+    Vec3 extra_pos, extra_color;
+    float extra_range;
 } Lighting;
 
 void lighting_init(Lighting *l, AABB shadow_bounds);
 void lighting_add_lamp(Lighting *l, Vec3 position);
 void lighting_select_point_lights(Lighting *l, Vec3 focus);
+void lighting_set_extra_light(Lighting *l, bool on, Vec3 position, Vec3 color, float range); /* feature 04 */
 
 /* Orthographic light camera enclosing shadow_bounds: P_light * V_light. */
 Mat4 lighting_light_view_projection(const Lighting *l);

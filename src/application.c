@@ -29,6 +29,7 @@
 #include "transformations.h"
 #include "ui_workers.h"
 #include "ui_asrs.h"
+#include "ui_welding.h"
 
 #define TOP_BAR 46.0f
 #define STATUS_BAR 26.0f
@@ -378,7 +379,8 @@ void screen_production_ui(Application *app)
         if (sc->zones[i].station >= 0) ui_lamp(ui, b.x + 12, b.y + 14, state_color(s->station[sc->zones[i].station].state));
         ui_text(ui, b.x + 24, b.y + 7, FONT_BODY, UI_TEXT, sc->zones[i].name);
     }
-    if (ui_asrs_is_zone(sc, app->prod_zone)) ui_asrs_panel(app, ui_rect_make(ui->width - 332, TOP_BAR + 12, 320, 250));
+    if (ui_welding_is_zone(sc, app->prod_zone)) ui_welding_panel(app, ui_rect_make(ui->width - 332, TOP_BAR + 12, 320, 250));
+    else if (ui_asrs_is_zone(sc, app->prod_zone)) ui_asrs_panel(app, ui_rect_make(ui->width - 332, TOP_BAR + 12, 320, 250));
     else if (app->prod_zone >= 0) zone_info_panel(app, ui_rect_make(ui->width - 332, TOP_BAR + 12, 320, 250), app->prod_zone);
 
     /* Product tracking table */
@@ -649,6 +651,7 @@ static void update_capture(Application *app, float dt)
         {SCREEN_PRODUCTION, STATION_PALLETIZER, 0, "09_production_palletiser"},
         {SCREEN_ROBOT_LAB, -2, 0, "10_robot_lab_manual_ik"},
         {SCREEN_PRODUCTION, -3, 0, "11_production_asrs"},
+        {SCREEN_PRODUCTION, -4, 0, "12_production_welding"},
     };
     const int count = (int)(sizeof(plan) / sizeof(plan[0]));
     AutoCapture *c = &app->capture;
@@ -656,6 +659,10 @@ static void update_capture(Application *app, float dt)
     if (c->timer == 0.0f) {
         if (plan[c->index].zone_station >= 0) app->prod_zone = scene_zone_for_station(&app->scene, plan[c->index].zone_station);
         if (plan[c->index].zone_station == -3) app->prod_zone = ui_asrs_zone(&app->scene);
+        if (plan[c->index].zone_station == -4) { /* feature 04: close view of the welding cell */
+            app->prod_zone = ui_welding_zone(&app->scene);
+            if (app->prod_zone >= 0) camera_set_orbit(&app->camera, app->scene.zones[app->prod_zone].view);
+        }
         app->algo_page = plan[c->index].algo;
         app_set_screen(app, plan[c->index].screen);
         if (plan[c->index].screen == SCREEN_CINEMATIC) { app->shot = 2; app->shot_time = 3.0f; }
@@ -729,9 +736,11 @@ static void frame(Application *app, float dt)
     int vx = (int)(v.x * app->scale), vw = (int)(v.w * app->scale), vh = (int)(v.h * app->scale);
     int vy = app->fb_h - (int)((v.y + v.h) * app->scale);
     Renderer *r = &app->renderer;
+    ui_welding_frame(app, dt); /* feature 04: sparks and arc light, before the lights are selected */
     renderer_begin(r, &app->camera, vx, vy, vw, vh, (float)app->wall_time);
     int highlight = (app->screen == SCREEN_PRODUCTION && app->follow_product) ? app->follow_index : -1;
     scene_submit_products(&app->scene, &app->sim, r, highlight);
+    ui_welding_submit(app); /* feature 04: welded frames and cooling beads */
     add_inspection_beam(app);
     if (app->show_flow && app->screen == SCREEN_OVERVIEW) draw_flow_arrows(app);
     if (app->show_debug) draw_debug(app);
@@ -795,6 +804,7 @@ static int selftest(Application *app, float seconds)
     sim_command(s, SIM_CMD_START);
     int collisions[ROBOT_COUNT] = {0}, ik[ROBOT_COUNT] = {0};
     int first_obstacle[ROBOT_COUNT] = {-1, -1};
+    bool weld_reported = false;
     for (int i = 0; i < (int)(seconds / SIM_DT); ++i) {
         sim_step(s, SIM_DT);
         for (int r = 0; r < ROBOT_COUNT; ++r) {
@@ -809,6 +819,12 @@ static int selftest(Application *app, float seconds)
             }
             if (s->alarms & (r == 0 ? ALARM_R1_IK : ALARM_R2_IK)) ik[r]++;
         }
+        if (s->welding.robot.collision && !weld_reported) { /* feature 04 */
+            weld_reported = true;
+            printf("[selftest] t=%.1f Robot03 link %d touches cell obstacle %d during %s\n", s->time,
+                   s->welding.robot.collision_link, s->welding.robot.collision_obstacle,
+                   welding_robot_state_name(s->welding.robot_state));
+        }
     }
     const SimCounters *c = &s->counters;
     printf("[selftest] %.0f s simulated: released %d, completed %d, rejected %d, in process %d, pallets %d, "
@@ -820,7 +836,16 @@ static int selftest(Application *app, float seconds)
     for (int r = 0; r < ROBOT_COUNT; ++r)
         printf("[selftest] Robot0%d: %d cycles, collision ticks %d, IK alarm ticks %d\n", r + 1, s->robots[r].cycles,
                collisions[r], ik[r]);
-    bool pass = c->completed > 0 && collisions[0] == 0 && collisions[1] == 0 && ik[0] == 0 && ik[1] == 0 &&
+    const WeldingCell *wc = &s->welding; /* feature 04 */
+    printf("[selftest] Robot03 (welding): %d frames welded, %d delivered, %d seams, arc %.0f s, wire %.1f m, "
+           "collision ticks %d, seam IK max %.3f mm, move IK max %.3f mm\n", wc->frames_welded, wc->frames_delivered,
+           wc->seams_welded, wc->arc_time, wc->wire_used, wc->collision_steps, wc->max_weld_error * 1000.0f,
+           wc->max_track_error * 1000.0f);
+    bool weld_ok = !wc->layout.present ||
+                   (wc->frames_welded > 0 && wc->collision_steps == 0 && !wc->ik_alarm &&
+                    wc->max_weld_error < WELD_IK_TOLERANCE &&
+                    wc->frames_started == welding_frames_in_cell(wc) + wc->frames_taken + wc->frames_cleared);
+    bool pass = weld_ok && c->completed > 0 && collisions[0] == 0 && collisions[1] == 0 && ik[0] == 0 && ik[1] == 0 &&
                 c->spawned == c->completed + c->rejected + sim_products_in_process(s);
     printf("[selftest] %s\n", pass ? "PASS" : "FAIL");
     return pass ? 0 : 1;
@@ -968,6 +993,7 @@ int app_run(const AppOptions *opt)
     }
     SimSettings settings = sim_default_settings();
     sim_init(&app.sim, &app.layout, &settings);
+    if (!opt->selftest_seconds && !ui_welding_init(&app)) goto done; /* feature 04 */
 
     if (opt->selftest_seconds > 0) {
         status = selftest(&app, opt->selftest_seconds);
@@ -1039,6 +1065,7 @@ done:
         if (rc != 0) status = 1;
     }
     free(video_frame);
+    ui_welding_shutdown(&app); /* feature 04 */
     scene_free(&app.scene);
     ui_shutdown(&app.ui);
     renderer_shutdown(&app.renderer);

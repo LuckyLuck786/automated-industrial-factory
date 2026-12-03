@@ -686,6 +686,7 @@ void renderer_draw(Renderer *r, Model *const *models, int count)
     color_pass(r, models, count, DRAW_BLEND); /* alpha-test variant, cutoff 0 unless MASK */
     if (r->settings.wireframe) glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     draw_beams(r);
+    if (r->effect_fn) r->effect_fn(r->effect_ctx, r); /* feature 04: welding sparks (additive, linear HDR) */
     glDepthMask(GL_TRUE);
 
     draw_lines(r, 0);

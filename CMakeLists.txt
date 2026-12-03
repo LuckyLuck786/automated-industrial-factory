@@ -117,6 +117,7 @@ if(FACTORY_BUILD_APP)
     src/workers_scene.c
     src/ui_workers.c
     src/ui_asrs.c
+    src/ui_welding.c
   )
   target_link_libraries(factory PRIVATE factory_core factory_third_party glad glfw)
   target_compile_options(factory PRIVATE ${FACTORY_WARNINGS})

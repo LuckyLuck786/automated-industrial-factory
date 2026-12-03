@@ -120,6 +120,9 @@ typedef struct Renderer {
 
     Ssao ssao; /* SSAO (feature 09) targets and passes */
     PostFX post; /* feature 10: HDR target, bloom, floor reflections, tone mapping */
+    /* feature 04: extra additive effect (welding sparks) drawn in the HDR blend pass */
+    void (*effect_fn)(void *ctx, const struct Renderer *r);
+    void *effect_ctx;
 } Renderer;
 
 bool renderer_init(Renderer *r, const char *root_dir);
