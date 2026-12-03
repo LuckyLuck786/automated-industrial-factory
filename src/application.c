@@ -91,6 +91,7 @@ static Color state_color(MachineState st)
     case MACHINE_WAITING: return UI_AMBER;
     case MACHINE_FAULT:
     case MACHINE_STOPPED: return UI_RED;
+    case MACHINE_MAINTENANCE: return UI_BLUE;
     default: return UI_BLUE;
     }
 }
@@ -661,6 +662,7 @@ static void update_capture(Application *app, float dt)
         {SCREEN_PRODUCTION, -3, 0, "11_production_asrs"},
         {SCREEN_DASHBOARD, -4, 0, "12_dashboard_energy"}, /* feature 7: energy page, heat map on */
         {SCREEN_PRODUCTION, -5, 0, "13_production_welding"},
+        {SCREEN_DASHBOARD, -9, 0, "14_dashboard_oee"}, /* feature 6: OEE and maintenance page */
     };
     const int count = (int)(sizeof(plan) / sizeof(plan[0]));
     AutoCapture *c = &app->capture;
@@ -677,6 +679,7 @@ static void update_capture(Application *app, float dt)
         if (plan[c->index].screen == SCREEN_CINEMATIC) { app->shot = 2; app->shot_time = 3.0f; }
         if (plan[c->index].screen == SCREEN_OVERVIEW) app->selected_zone = scene_zone_for_station(&app->scene, STATION_CNC);
         if (plan[c->index].zone_station == -2) screen_robot_lab_demo_move(app);
+        app->dash_page = plan[c->index].zone_station == -9 ? DASH_OEE : DASH_LINE;
         if (plan[c->index].zone_station == -4) { app->dash_page = DASH_ENERGY; app->show_heatmap = true; }
     }
     c->timer += dt;
@@ -863,6 +866,18 @@ static int selftest(Application *app, float seconds)
                     wc->frames_started == welding_frames_in_cell(wc) + wc->frames_taken + wc->frames_cleared);
     bool pass = weld_ok && c->completed > 0 && collisions[0] == 0 && collisions[1] == 0 && ik[0] == 0 && ik[1] == 0 &&
                 c->spawned == c->completed + c->rejected + sim_products_in_process(s);
+    {
+        const Maintenance *mt = &s->twin.maint;
+        int services = 0, breakdowns = 0;
+        for (int a = 0; a < ASSET_COUNT; ++a) {
+            services += mt->asset[a].services;
+            breakdowns += mt->asset[a].breakdowns;
+        }
+        OeeFigures lo = oee_line(s, false);
+        printf("[selftest] OEE line %.1f%% (A %.1f%% P %.1f%% Q %.1f%%), work orders %d, services %d, breakdowns %d\n",
+               100.0f * lo.oee, 100.0f * lo.availability, 100.0f * lo.performance, 100.0f * lo.quality,
+               mt->order_count, services, breakdowns);
+    }
     printf("[selftest] %s\n", pass ? "PASS" : "FAIL");
     return pass ? 0 : 1;
 }

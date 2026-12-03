@@ -335,6 +335,7 @@ void scene_state_color(MachineState st, float time, float out[3])
     case MACHINE_WAITING: out[0] = 1.40f; out[1] = 0.70f; out[2] = 0.05f; break;
     case MACHINE_FAULT: out[0] = 1.60f * blink; out[1] = 0.08f * blink; out[2] = 0.06f * blink; break;
     case MACHINE_STOPPED: out[0] = 1.60f; out[1] = 0.08f; out[2] = 0.06f; break;
+    case MACHINE_MAINTENANCE: out[0] = 0.10f * blink; out[1] = 0.35f * blink; out[2] = 1.80f * blink; break;
     default: out[0] = 0.15f; out[1] = 0.45f; out[2] = 1.30f; break;
     }
 }

@@ -20,6 +20,7 @@
 #include "conveyor.h"
 #include "energy.h"
 #include "heatmap.h"
+#include "oee.h"
 #include "production.h"
 #include "robot.h"
 #include "workers.h"
@@ -55,7 +56,7 @@ typedef enum {
     STATION_COUNT
 } StationId;
 
-typedef enum { MACHINE_IDLE, MACHINE_WORKING, MACHINE_WAITING, MACHINE_FAULT, MACHINE_STOPPED } MachineState;
+typedef enum { MACHINE_IDLE, MACHINE_WORKING, MACHINE_WAITING, MACHINE_FAULT, MACHINE_STOPPED, MACHINE_MAINTENANCE } MachineState;
 typedef enum { SIM_READY, SIM_RUNNING, SIM_PAUSED, SIM_ESTOP } SimRunState;
 typedef enum {
     SIM_CMD_START,
@@ -230,6 +231,7 @@ typedef struct Simulation {
     EnergyMeter energy; /* electrical power and energy per asset (src/energy.c) */
     Heatmap heatmap;    /* floor traffic heat map (src/heatmap.c) */
     WeldingCell welding; /* feature 04: Robot03 welding cell (src/welding.c) */
+    DigitalTwin twin; /* OEE and predictive maintenance (src/oee.c, src/maintenance.c) */
 } Simulation;
 
 SimSettings sim_default_settings(void);
@@ -247,6 +249,7 @@ float sim_average_cycle_time(const Simulation *s);
 float sim_utilisation(const Simulation *s, StationId id);
 Vec3 sim_pallet_slot(const Simulation *s, int k);
 int sim_conveyor_count(const Simulation *s, ConveyorId c);
+float sim_random(Simulation *s); /* 0..1 from the seeded xorshift stream */
 
 const char *sim_run_state_name(SimRunState state);
 const char *sim_machine_state_name(MachineState state);
