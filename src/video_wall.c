@@ -27,10 +27,14 @@
 #define SCREEN_BLACK_R 0.035f /* panel-free background of the displays */
 
 /* Screenshot cameras: offsets from the screen centre in metres (GL frame). */
-#define WALL_VIEW_DISTANCE 3.3f
+#define WALL_VIEW_DISTANCE 4.3f
 #define WALL_VIEW_RISE 0.05f
 #define ANDON_VIEW_DISTANCE 4.4f
 #define ANDON_VIEW_DROP 1.7f
+#define ANDON_VIEW_SIDE 1.6f /* step east so the aisle column under the same truss does not hide the board */
+#define OEE_WINDOW true      /* OEE over the rolling window (feature 6), not since start */
+#define FPY_TARGET 0.90f     /* first-pass yield below this is shown amber */
+#define OEE_TARGET 0.60f     /* OEE below this is shown amber */
 
 static const InputState NO_INPUT; /* the screens are not interactive */
 
@@ -178,7 +182,8 @@ static void draw_mimic(UI *ui, const Simulation *s, Rect r)
         const char *code = station_code((StationId)i);
         float w = ui_text_width(ui, FONT_SMALL, code) + 10, h = 15;
         float bx = x - w * 0.5f, by = robot ? y + 7 : beside ? y - h - 3 : y - h * 0.5f;
-        if (i == STATION_PACKAGING || i == STATION_PALLETIZER) bx = x + 8;
+        if (i == STATION_PACKAGING) bx = x - w - 8;   /* west of the south-running C4 */
+        if (i == STATION_PALLETIZER) by = y + 5;       /* below: it is the east-most point */
         ui_fill(ui, ui_rect_make(bx, by, w, h), c);
         ui_frame(ui, ui_rect_make(bx, by, w, h), ui_rgba(0.02f, 0.02f, 0.02f, 1), 1.0f);
         ui_text(ui, bx + 5, by + 1, FONT_SMALL, ui_rgba(0.04f, 0.04f, 0.04f, 1), code);
@@ -205,9 +210,11 @@ static void draw_kpis(UI *ui, const Simulation *s, Rect r)
     if (fpy < 0.0f) snprintf(v[3], sizeof(v[3]), "--");
     else snprintf(v[3], sizeof(v[3]), "%.1f%%", 100.0f * fpy);
     snprintf(v[4], sizeof(v[4]), "%d", c->pallets_shipped);
-    snprintf(v[5], sizeof(v[5]), "%d", sim_products_in_process(s));
-    const char *labels[6] = {"RATE / MIN", "COMPLETED", "REJECTED", "FIRST-PASS YIELD", "PALLETS", "WORK IN PROCESS"};
-    Color colors[6] = {UI_YELLOW, UI_GREEN, UI_RED, fpy >= 0.9f || fpy < 0 ? UI_GREEN : UI_AMBER, UI_TEXT, UI_TEXT};
+    OeeFigures oee = oee_line(s, OEE_WINDOW);
+    snprintf(v[5], sizeof(v[5]), "%.1f%%", 100.0f * oee.oee);
+    const char *labels[6] = {"RATE / MIN", "COMPLETED", "REJECTED", "FIRST-PASS YIELD", "PALLETS", "OEE (10 MIN)"};
+    Color colors[6] = {UI_YELLOW, UI_GREEN, UI_RED, fpy >= FPY_TARGET || fpy < 0 ? UI_GREEN : UI_AMBER, UI_TEXT,
+                       oee.oee >= OEE_TARGET ? UI_GREEN : UI_AMBER};
     float bw = (r.w - 3 * PAD) / 2, bh = (r.h - TITLE_H - 4 * PAD) / 3;
     for (int i = 0; i < 6; ++i)
         kpi_box(ui, ui_rect_make(r.x + PAD + (float)(i % 2) * (bw + PAD), r.y + TITLE_H + PAD + (float)(i / 2) * (bh + PAD), bw, bh),
@@ -217,16 +224,17 @@ static void draw_kpis(UI *ui, const Simulation *s, Rect r)
 static void draw_throughput(UI *ui, const Simulation *s, Rect r)
 {
     tile_panel(ui, r, "THROUGHPUT");
+    const float window_min = SIM_THROUGHPUT_BINS * SIM_THROUGHPUT_BIN_SECONDS / 60.0f;
     ui_textf(ui, r.x + 120, r.y + 7, FONT_SMALL, UI_TEXT_DIM, "parts per %.0f s, last %.0f min",
-             SIM_THROUGHPUT_BIN_SECONDS, SIM_THROUGHPUT_BINS * SIM_THROUGHPUT_BIN_SECONDS / 60.0f);
+             SIM_THROUGHPUT_BIN_SECONDS, window_min);
     int series[SIM_THROUGHPUT_BINS];
     int peak = vw_throughput_series(&s->counters, series);
     if (peak < 1) peak = 1;
     Rect chart = ui_rect_make(r.x + 30, r.y + TITLE_H + 10, r.w - 42, r.h - TITLE_H - 32);
-    for (int g = 0; g <= 2; ++g) {
+    for (int g = 0; g <= 2; ++g) { /* grid at 0, half and full scale; labelled where the value is whole */
         float y = chart.y + chart.h * (1.0f - (float)g / 2.0f);
         ui_fill(ui, ui_rect_make(chart.x, y, chart.w, 1), UI_BORDER);
-        ui_textf(ui, r.x + 8, y - 8, FONT_SMALL, UI_TEXT_DIM, "%d", (peak * g + 1) / 2);
+        if ((peak * g) % 2 == 0) ui_textf(ui, r.x + 8, y - 8, FONT_SMALL, UI_TEXT_DIM, "%d", peak * g / 2);
     }
     float bw = chart.w / SIM_THROUGHPUT_BINS;
     for (int i = 0; i < SIM_THROUGHPUT_BINS; ++i) {
@@ -234,7 +242,7 @@ static void draw_throughput(UI *ui, const Simulation *s, Rect r)
         Color c = i == SIM_THROUGHPUT_BINS - 1 ? UI_YELLOW : UI_BLUE; /* newest bin still filling */
         ui_fill(ui, ui_rect_make(chart.x + bw * (float)i + 1, chart.y + chart.h - h, bw - 2, h), c);
     }
-    ui_text(ui, chart.x, chart.y + chart.h + 4, FONT_SMALL, UI_TEXT_DIM, "-10 min");
+    ui_textf(ui, chart.x, chart.y + chart.h + 4, FONT_SMALL, UI_TEXT_DIM, "-%.0f min", window_min);
     ui_text_right(ui, chart.x + chart.w, chart.y + chart.h + 4, FONT_SMALL, UI_TEXT_DIM, "now");
 }
 
@@ -388,6 +396,6 @@ void video_wall_camera(const FactoryScene *s, VwTarget target, Camera *cam)
     Vec3 c = aabb_center(model_node_bounds(&s->models[r.model], r.node));
     /* The wall faces east (+X), the andon's first face south (+Z in GL). */
     Vec3 eye = target == VW_TARGET_WALL ? vec3(c.x + WALL_VIEW_DISTANCE, c.y + WALL_VIEW_RISE, c.z)
-                                        : vec3(c.x, c.y - ANDON_VIEW_DROP, c.z + ANDON_VIEW_DISTANCE);
+                                        : vec3(c.x + ANDON_VIEW_SIDE, c.y - ANDON_VIEW_DROP, c.z + ANDON_VIEW_DISTANCE);
     camera_set_free(cam, eye, c);
 }

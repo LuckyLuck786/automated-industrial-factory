@@ -59,6 +59,50 @@ STATION_LABELS = {
     "Label_Maintenance": ((-1.0, -14.2, 2.8), "MAINTENANCE"),
 }
 
+
+# ---------------------------------------------------------------------------
+# AGV fleet (feature 01): guide-path roadmap, docks, handoff spots
+# ---------------------------------------------------------------------------
+# Under-ride AGVs carry pallets and raw bins that rest on stands. A load sits
+# on two rails at AGV_STAND_TOP; the AGV (deck top AGV_DECK_TOP) drives
+# between the rails and lifts its deck by AGV_LIFT to take the load.
+AGV_COUNT = 3
+AGV_SIZE = (1.30, 0.90)            # chassis length (along heading), width
+AGV_DECK_TOP = 0.35                # deck top with the lift down
+AGV_LIFT = 0.10                    # lift deck stroke
+AGV_STAND_TOP = 0.40               # rail top of pallet and bin stands
+AGV_PALLET_DECK_Z = 0.55           # pallet deck top on a stand (stand + 0.15 m pallet)
+AGV_PALLET_GAP_HALF = 0.75         # half width of the AGV openings in the palletiser fence
+AGV_DOCKS = ((7.0, -15.6), (9.0, -15.6), (11.0, -15.6))
+AGV_FG_BUFFER = ((25.05, -9.98), (25.05, -11.25))  # outbound pallets moved off the drop stand
+AGV_FORKLIFT_PARK = ((25.1, -3.1), 90.0)            # finished-goods forklift, clear of the corridor
+
+# Roadmap nodes (x, y). Name prefixes tell the C side what a node is for:
+# Dock = charger, Park = idle spot, PalletPick / FinishedDrop / RawPick / RawDrop =
+# handoff spots, everything else is a waypoint. Exported as Spot_AGV_<name>.
+AGV_NODES = {
+    "Dock1": AGV_DOCKS[0], "Dock2": AGV_DOCKS[1], "Dock3": AGV_DOCKS[2],
+    "JD1": (7.0, -11.3), "JD2": (9.0, -11.3), "JD3": (11.0, -11.3),
+    "WSE1": (14.2, -11.3), "WSE2": (14.2, -9.5),
+    "PalletSouth": (18.85, -9.5), "PalletPick": PALLET_CENTER, "PalletNorth": (18.85, -4.8),
+    "FGNorth": (23.1, -4.8), "FinishedDrop": (23.1, -11.0),
+    "NE": (18.85, 10.2), "N1": (6.0, 10.2), "N2": (-6.0, 10.2), "N3": (-11.8, 10.2), "Park1": (6.0, 12.2),
+    "NW1": (-11.8, 7.8), "RawJ": (-14.5, 7.8),
+    # End-on under the AS/RS outbound P&D lane (frame ends at y 10.25): the AGV nose stops at the lane end.
+    "RawPick": (-14.5, 10.25 - AGV_SIZE[0] / 2),
+    # C1 load point, approached heading west (rails along x) beside the raw staging pallets.
+    "RawDrop": (-17.4, 7.4),
+}
+AGV_STANDS_ALONG_X = ("RawDrop",)  # stands whose rails run east-west
+
+# Guide-path segments; each becomes two directed lanes (AGVLane_<a>_<b>, AGVLane_<b>_<a>).
+AGV_SEGMENTS = (
+    ("Dock1", "JD1"), ("Dock2", "JD2"), ("Dock3", "JD3"), ("JD1", "JD2"), ("JD2", "JD3"),
+    ("JD3", "WSE1"), ("WSE1", "WSE2"), ("WSE2", "PalletSouth"), ("PalletSouth", "PalletPick"),
+    ("PalletPick", "PalletNorth"), ("PalletNorth", "FGNorth"), ("FGNorth", "FinishedDrop"),
+    ("PalletNorth", "NE"), ("NE", "N1"), ("N1", "N2"), ("N2", "N3"), ("N1", "Park1"),
+    ("N3", "NW1"), ("NW1", "RawJ"), ("RawJ", "RawPick"), ("RawJ", "RawDrop"),
+)
 # ---------------------------------------------------------------------------
 # Feature 2: workers. Walkway graph nodes (exported as Spot_Worker_<name>
 # markers on the floor) and the light curtains across the robot-cell gates.
@@ -138,6 +182,36 @@ WELD_POWER_SOURCE = (-13.0, -7.6)
 WELD_FUME_COLUMN = (-13.4, -4.2)
 WELD_HOOD = (-10.5, -6.2, 2.5)                 # hood skirt bottom above the robot-side fixture
 WELD_LABEL = (-10.75, -3.3, 2.7)
+# --------------------------------------------------------------------------
+# Overhead power-and-free conveyor and finishing booth (feature 5). Free-track
+# running line (trolley wheels) is a clockwise rounded rectangle seen from
+# above: north on the west side (load), south on the east side (booth).
+# The C side rebuilds the path from Path_OH_S<k>_P<j> markers and the drop
+# sections from Spot_OH_* markers; keep OH_* here as the only source.
+# --------------------------------------------------------------------------
+OH_WEST_X = -7.0            # west straight: load drop section over the hand-off stand
+OH_EAST_X = 11.75           # east straight: through the booth
+OH_NORTH_Y = -3.9
+OH_SOUTH_Y = -9.6
+OH_TURN_RADIUS = 0.8
+OH_RUN_Z = 4.05             # free-track running line (power track I-beam above, to z 4.4)
+OH_HOOK_DROP = 0.22         # hook tips below the running line
+OH_HOOK_Z = 1.2             # hook height at the drop-section bottom
+OH_FRAME = (1.0, 0.6, 0.3)  # carried steel frame: length (along travel), width, height
+OH_FRAME_TUBE = 0.05
+OH_TABLE_Z = 0.9            # stand top = frame bottom at the stations
+OH_CARRIER_PITCH = 2.0      # must match OVERHEAD_CARRIER_PITCH in include/overhead.h
+# Drop sections along the travel direction (y on the straight): ramp in, flat
+# bottom start, flat bottom end, ramp out. The station stops mid-flat.
+OH_LOAD_DROP = (-7.65, -6.4, -6.0, -4.75)       # travelling north on x = OH_WEST_X; stop at y -6.2
+OH_UNLOAD_DROP = (-6.15, -7.35, -7.65, -8.8)    # travelling south on x = OH_EAST_X; stop at y -7.5
+OH_BOOTH = (9.0, 12.5, -10.0, -5.0)             # x0, x1, y0, y1
+OH_BOOTH_HEIGHT = 4.9
+OH_SPRAY_ZONE = (-5.0, -5.55, -6.1)             # spray zone in, coat stop, spray zone out (y on OH_EAST_X)
+OH_RACK_X = (9.3, 10.0)                         # unload rack inside the booth (open west front)
+OH_RACK_BAYS_Y = (-7.1, -8.3)
+OH_RACK_LEVELS_Z = (0.15, 0.85, 1.55)           # shelf tops
+OH_DRIVE_X = 2.0                                # caterpillar drive on the north straight
 
 # ---------------------------------------------------------------------------
 # Feature 12: control-room video wall and andon board (render-to-texture screens)
