@@ -363,7 +363,8 @@ void ui_end(UI *ui, int fb_w, int fb_h)
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glUseProgram(ui->prog);
-    Mat4 proj = mat4_orthographic(0.0f, (float)fb_w, (float)fb_h, 0.0f, -1.0f, 1.0f);
+    Mat4 proj = ui->flip_y ? mat4_orthographic(0.0f, (float)fb_w, 0.0f, (float)fb_h, -1.0f, 1.0f) /* feature 12 */
+                           : mat4_orthographic(0.0f, (float)fb_w, (float)fb_h, 0.0f, -1.0f, 1.0f);
     glUniformMatrix4fv(glGetUniformLocation(ui->prog, "u_projection"), 1, GL_FALSE, proj.m);
     glUniform1i(glGetUniformLocation(ui->prog, "u_atlas"), 0);
     glActiveTexture(GL_TEXTURE0);

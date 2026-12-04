@@ -1152,6 +1152,34 @@ static void update_alarms(Simulation *s)
     s->alarms = a;
 }
 
+/* Grid power of equipment the energy model does not estimate itself: the AGV
+ * chargers, the welding cell and the overhead conveyor (energy external loads). */
+#define EXT_AGV_CHARGER_W 1500.0f       /* per dock while charging */
+#define EXT_WELD_ARC_W 7000.0f          /* MIG source at about 250 A x 24 V, 85 percent efficient */
+#define EXT_WELD_STANDBY_W 250.0f       /* power source, wire feeder and Robot03 controller idle */
+#define EXT_WELD_FUME_EXTRACTION_W 1100.0f
+#define EXT_OVERHEAD_DRIVE_W 1500.0f    /* chain drive motor while the line runs */
+#define EXT_OVERHEAD_BOOTH_W 1900.0f    /* two booth exhaust fans and booth lighting */
+enum { EXT_LOAD_AGV_CHARGER = 100, EXT_LOAD_WELDING = 110, EXT_LOAD_OVERHEAD = 111 };
+
+static void feed_external_loads(Simulation *s)
+{
+    if (s->layout.agv_map.node_count > 0)
+        for (int i = 0; i < AGV_COUNT; ++i) {
+            char name[32];
+            snprintf(name, sizeof(name), "AGV charger %d", i + 1);
+            energy_add_external_load(&s->energy, EXT_LOAD_AGV_CHARGER + i, name,
+                                     s->agv.agv[i].charging ? EXT_AGV_CHARGER_W : 0.0f);
+        }
+    if (s->layout.welding.present)
+        energy_add_external_load(&s->energy, EXT_LOAD_WELDING, "Welding cell",
+                                 EXT_WELD_STANDBY_W + EXT_WELD_FUME_EXTRACTION_W +
+                                     (s->welding.arc_on ? EXT_WELD_ARC_W : 0.0f));
+    if (s->layout.overhead.segment_count > 0)
+        energy_add_external_load(&s->energy, EXT_LOAD_OVERHEAD, "Overhead conveyor",
+                                 (s->run == SIM_RUNNING ? EXT_OVERHEAD_DRIVE_W : 0.0f) + EXT_OVERHEAD_BOOTH_W);
+}
+
 void sim_step(Simulation *s, float dt)
 {
     if (s->run == SIM_RUNNING) {
@@ -1201,6 +1229,7 @@ void sim_step(Simulation *s, float dt)
     }
     update_status(s, dt);
     update_alarms(s);
+    feed_external_loads(s);
     energy_step(&s->energy, s, dt);
     oee_step(s, dt);
 }

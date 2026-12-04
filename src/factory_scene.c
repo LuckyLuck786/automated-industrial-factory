@@ -146,6 +146,9 @@ bool scene_load(FactoryScene *s, const char *root)
     s->lamp[STATION_PACKAGING] = require(s, "Packaging01_StatusLamp", &ok);
     s->lamp[STATION_PALLETIZER] = require(s, "Palletizer01_StatusLamp", &ok);
     s->control_lamp = require(s, "ControlRoom_StatusLamp", &ok);
+    s->video_wall_screen = require(s, "ControlRoom_VideoWallScreen", &ok); /* feature 12 */
+    s->andon_screen[0] = require(s, "Andon_ScreenSouth", &ok);
+    s->andon_screen[1] = require(s, "Andon_ScreenNorth", &ok);
     const ModelNode *door = cnode_of(s, s->cnc_door);
     s->door_travel = (door && door->travel > 0.0f) ? door->travel : 1.4f;
 

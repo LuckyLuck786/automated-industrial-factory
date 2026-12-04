@@ -17,6 +17,7 @@
 #include "simulation.h"
 #include "ui.h"
 #include "ui_welding.h"
+#include "video_wall.h"
 
 struct GLFWwindow;
 
@@ -53,6 +54,7 @@ typedef struct Application {
     FactoryScene scene;
     FactoryLayout layout;
     Simulation sim;
+    VideoWall video_wall; /* feature 12: control-room video wall and andon board */
     WeldingView weld_view; /* feature 04: sparks and arc light */
 
     Screen screen;

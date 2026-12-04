@@ -73,6 +73,7 @@ typedef struct FactoryScene {
     NodeRef gantry_bridge, gantry_carriage, gantry_head;
     NodeRef lamp[STATION_COUNT];
     NodeRef control_lamp;
+    NodeRef video_wall_screen, andon_screen[2]; /* feature 12: live render-to-texture screens */
     float door_travel;
 
     int belt[CONV_COUNT];

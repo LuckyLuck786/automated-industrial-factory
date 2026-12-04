@@ -42,6 +42,20 @@
   "uv_tile_m": 1.0
  },
  {
+  "name": "M_AndonHousing",
+  "base_color": [
+   0.05000000074505806,
+   0.054999999701976776,
+   0.05999999865889549
+  ],
+  "metallic": 0.5,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
   "name": "M_Asphalt",
   "base_color": [
    1.0,
@@ -914,6 +928,20 @@
   "roughness": 0.550000011920929,
   "alpha": 1.0,
   "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_VideoScreen",
+  "base_color": [
+   0.014999999664723873,
+   0.01600000075995922,
+   0.017999999225139618
+  ],
+  "metallic": 0.0,
+  "roughness": 0.25,
+  "alpha": 1.0,
+  "emission_strength": 1.2000000476837158,
   "textures": [],
   "uv_tile_m": 1.0
  },

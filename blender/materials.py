@@ -98,4 +98,9 @@ def build_materials(tex):
     M["frame_steel"] = material("M_OverheadFrame", (1.0, 1.0, 1.0), 0.55, 0.45)
     M["filter_media"] = material("M_BoothFilterMedia", (0.55, 0.56, 0.52), 0.0, 0.95)
     M["booth_panel"] = material("M_BoothPanelWhite", (0.74, 0.75, 0.74), 0.15, 0.5)
+    # Video wall and andon board (feature 12): the emissive map is the live render-to-texture
+    # target bound per node at run time; the white emission is only the strength.
+    M["video_screen"] = material("M_VideoScreen", (0.015, 0.016, 0.018), 0.0, 0.25, emission=(1.0, 1.0, 1.0),
+                                 emission_strength=1.2)
+    M["andon_housing"] = material("M_AndonHousing", (0.05, 0.055, 0.06), 0.5, 0.5)
     return M

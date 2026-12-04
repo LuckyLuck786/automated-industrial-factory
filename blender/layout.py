@@ -213,6 +213,13 @@ OH_RACK_BAYS_Y = (-7.1, -8.3)
 OH_RACK_LEVELS_Z = (0.15, 0.85, 1.55)           # shelf tops
 OH_DRIVE_X = 2.0                                # caterpillar drive on the north straight
 
+# ---------------------------------------------------------------------------
+# Feature 12: control-room video wall and andon board (render-to-texture screens)
+# ---------------------------------------------------------------------------
+ANDON_CENTER = (-2.0, 2.6, 4.0)                # screen centre, under the roof truss at x = -2
+ANDON_SCREEN = (2.4, 0.9)                      # active area width, height (texture 1024 x 384)
+ANDON_TRUSS_Z = 8.5                            # underside of the truss bottom chord
+
 # --------------------------------------------------------------------------
 # Feature 08: CNC tool magazine (orders, variants and changeovers)
 # --------------------------------------------------------------------------
