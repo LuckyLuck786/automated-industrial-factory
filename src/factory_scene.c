@@ -127,6 +127,7 @@ bool scene_load(FactoryScene *s, const char *root)
     s->cnc_door = require(s, "CNC01_Door", &ok);
     s->cnc_head = require(s, "CNC01_SpindleHead", &ok);
     s->cnc_spindle = require(s, "CNC01_Spindle", &ok);
+    s->cnc_magazine = require(s, "CNC01_ToolMagazine", &ok);
     s->scan_light = require(s, "Inspection01_ScanLight", &ok);
     s->pusher = require(s, "Sorter01_Pusher", &ok);
     s->sealer = require(s, "Packaging01_Sealer", &ok);
@@ -253,6 +254,7 @@ bool scene_build_layout(const FactoryScene *s, FactoryLayout *L)
     L->pallet_origin = marker_or_fail(s, "Spot_Pallet", &ok);
     L->pusher_rest = marker_or_fail(s, "Sorter01_Pusher", &ok);
     L->gantry_home = marker_or_fail(s, "Palletizer01_TCP", &ok);
+    L->cnc_tool_pocket = vec3_sub(marker_or_fail(s, "Spot_CNC_ToolPocket", &ok), marker_or_fail(s, "CNC01_Spindle", &ok));
 
     /* Robots: joint offsets and gripper geometry come straight from the model. */
     const Model *rm = &s->models[MODEL_ROBOTS];
@@ -332,6 +334,7 @@ void scene_state_color(MachineState st, float time, float out[3])
     case MACHINE_WAITING: out[0] = 1.40f; out[1] = 0.70f; out[2] = 0.05f; break;
     case MACHINE_FAULT: out[0] = 1.60f * blink; out[1] = 0.08f * blink; out[2] = 0.06f * blink; break;
     case MACHINE_STOPPED: out[0] = 1.60f; out[1] = 0.08f; out[2] = 0.06f; break;
+    case MACHINE_SETUP: out[0] = 1.35f; out[1] = 1.15f; out[2] = 0.10f; break;
     default: out[0] = 0.15f; out[1] = 0.45f; out[2] = 1.30f; break;
     }
 }
@@ -367,6 +370,7 @@ void scene_apply(FactoryScene *s, const Simulation *sim, float time)
     set_local(s, s->cnc_door, transform_translation(0, a->cnc_door * s->door_travel, 0));
     set_local(s, s->cnc_head, transform_translation_v(a->cnc_head_offset));
     set_local(s, s->cnc_spindle, transform_rotation_y(a->cnc_spindle_angle));
+    set_local(s, s->cnc_magazine, transform_rotation_y(sim->orders.magazine_angle));
     set_local(s, s->scan_light, transform_translation(a->scan_offset, 0, 0));
     set_local(s, s->pusher, transform_translation_v(vec3_scale(sim->push_dir, a->pusher_offset)));
     set_local(s, s->sealer, transform_translation(0, a->sealer_offset, 0));
@@ -416,7 +420,7 @@ void scene_submit_products(const FactoryScene *s, const Simulation *sim, Rendere
             renderer_submit(r, pm, s->mesh_defect, p->transform, tint, NULL, false);
         if (p->has_cap) {
             float cap[4];
-            scene_category_color(p->category, cap);
+            cap_colour_rgba(variant_get(orders_part_variant(&sim->orders, i))->cap_colour, cap);
             renderer_submit(r, pm, s->mesh_cap, mat4_multiply(p->transform, transform_translation(0, h, 0)), cap, NULL, true);
         }
         if (p->box_scale > 0.0f) {
@@ -427,7 +431,7 @@ void scene_submit_products(const FactoryScene *s, const Simulation *sim, Rendere
     }
     if (sim->anim.cap_visible) {
         float cap[4];
-        scene_category_color(sim->anim.cap_category, cap);
+        cap_colour_rgba(sim->orders.cap_colour, cap);
         renderer_submit(r, pm, s->mesh_cap, sim->anim.cap_transform, cap, NULL, true);
     }
 }

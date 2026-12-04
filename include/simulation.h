@@ -19,6 +19,7 @@
 #include "conveyor.h"
 #include "energy.h"
 #include "heatmap.h"
+#include "orders.h"
 #include "production.h"
 #include "robot.h"
 #include "workers.h"
@@ -54,7 +55,7 @@ typedef enum {
     STATION_COUNT
 } StationId;
 
-typedef enum { MACHINE_IDLE, MACHINE_WORKING, MACHINE_WAITING, MACHINE_FAULT, MACHINE_STOPPED } MachineState;
+typedef enum { MACHINE_IDLE, MACHINE_WORKING, MACHINE_WAITING, MACHINE_FAULT, MACHINE_STOPPED, MACHINE_SETUP } MachineState;
 typedef enum { SIM_READY, SIM_RUNNING, SIM_PAUSED, SIM_ESTOP } SimRunState;
 typedef enum {
     SIM_CMD_START,
@@ -118,6 +119,7 @@ typedef struct FactoryLayout {
     AABB hall;          /* building floor extent: heat map grid (feature 7) */
     int high_bay_lamps; /* Lamp_* markers: lighting load of the energy model */
     WeldingLayout welding; /* feature 04: welding cell (present = false: none) */
+    Vec3 cnc_tool_pocket;  /* feature 08: spindle head offset that seats the spindle in the magazine pickup pocket */
 } FactoryLayout;
 
 typedef struct {
@@ -169,7 +171,6 @@ typedef struct {
     Vec3 gantry_tcp;
     bool cap_visible;
     Mat4 cap_transform;
-    int cap_category;
 } MachineAnimation;
 
 typedef enum {
@@ -227,6 +228,7 @@ typedef struct Simulation {
     EnergyMeter energy; /* electrical power and energy per asset (src/energy.c) */
     Heatmap heatmap;    /* floor traffic heat map (src/heatmap.c) */
     WeldingCell welding; /* feature 04: Robot03 welding cell (src/welding.c) */
+    OrderSystem orders;  /* feature 08: customer orders, dispatch and changeovers (src/orders.c) */
 } Simulation;
 
 SimSettings sim_default_settings(void);

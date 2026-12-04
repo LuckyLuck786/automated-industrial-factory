@@ -90,6 +90,7 @@ static Color state_color(MachineState st)
     case MACHINE_WAITING: return UI_AMBER;
     case MACHINE_FAULT:
     case MACHINE_STOPPED: return UI_RED;
+    case MACHINE_SETUP: return UI_YELLOW;
     default: return UI_BLUE;
     }
 }

@@ -34,7 +34,7 @@
 #define SPINDLE_RPM 8000.0f
 #define SPINDLE_TRAVEL 0.33f  /* spindle head plunge towards the part */
 
-enum { CNC_EMPTY, CNC_RESERVED, CNC_LOADED, CNC_DOOR_CLOSING, CNC_MACHINING, CNC_DOOR_OPENING, CNC_DONE, CNC_UNLOADING };
+enum { CNC_EMPTY, CNC_RESERVED, CNC_LOADED, CNC_DOOR_CLOSING, CNC_MACHINING, CNC_DOOR_OPENING, CNC_DONE, CNC_UNLOADING, CNC_SETUP };
 enum { ASM_EMPTY, ASM_RESERVED, ASM_LOADED, ASM_CAPPING, ASM_ASSEMBLED, ASM_UNLOADING };
 enum { INSP_IDLE, INSP_SCANNING, INSP_RESULT };
 enum { SORT_IDLE, SORT_EVALUATE, SORT_PUSH, SORT_CHUTE };
@@ -50,7 +50,7 @@ static const char *STATION_NAMES[STATION_COUNT] = {
     "Assembly Station", "Quality Inspection", "Automated Sorting", "Packaging", "Palletiser", "Conveyor Network",
 };
 static const char *RUN_NAMES[] = {"READY", "RUNNING", "PAUSED", "EMERGENCY STOP"};
-static const char *MACHINE_NAMES[] = {"IDLE", "WORKING", "WAITING", "FAULT", "STOPPED"};
+static const char *MACHINE_NAMES[] = {"IDLE", "WORKING", "WAITING", "FAULT", "STOPPED", "SETUP"};
 static const char *ALARM_NAMES[ALARM_COUNT] = {
     "Emergency stop active", "Reject bin full", "Robot 01 collision", "Robot 02 collision",
     "Robot 01 IK target unreachable", "Robot 02 IK target unreachable", "Infeed conveyor backlog",
@@ -254,12 +254,14 @@ void sim_reset(Simulation *s)
 {
     FactoryLayout layout = s->layout;
     SimSettings settings = s->settings;
+    OrderPolicy dispatch = s->orders.policy; /* the dispatch choice survives Reset like the settings */
     memset(s, 0, sizeof(*s));
     s->layout = layout;
     s->settings = settings;
     s->rng = settings.seed ? settings.seed : 1u;
     s->run = SIM_READY;
     s->next_id = 1001;
+    orders_reset(&s->orders, settings.seed, dispatch);
 
     const FactoryLayout *L = &s->layout;
     const char *names[CONV_COUNT] = {"C1", "C2", "C3", "CV", "C4"};
@@ -362,18 +364,22 @@ static void update_spawner(Simulation *s, float dt)
     if (sim_conveyor_count(s, CONV_C1) >= INFEED_MAX_QUEUE) return;
     float s0 = 0.5f * s->layout.product_size.x + 0.05f;
     if (!entry_clear(s, CONV_C1, s0)) return;
+    int order = orders_next_release(&s->orders);
+    if (order < 0) return; /* no open order needs a part */
     int i = alloc_product(s);
     if (i < 0) return;
     Product *p = &s->products[i];
     int id = s->next_id++;
-    product_init(p, id, (id - 1001) % PRODUCT_CATEGORY_COUNT, s->time);
+    const Variant *v = variant_get(s->orders.book[order].variant);
+    product_init(p, id, v->housing, s->time);
+    orders_on_release(&s->orders, order, i, s->time);
     p->holder = HOLDER_CONVEYOR;
     p->holder_index = CONV_C1;
     p->s = s0;
     p->transform = conveyor_product_transform(&s->conveyors[CONV_C1], p->s);
     s->counters.spawned++;
     s->spawn_timer = 0.0f;
-    sim_log(s, EVENT_INFO, "%s %s released from raw storage", pid(p), product_category_name(p->category));
+    sim_log(s, EVENT_INFO, "%s %s for order %d released from raw storage", pid(p), v->sku, s->orders.book[order].id);
 }
 
 static void update_conveyors(Simulation *s, float dt)
@@ -658,18 +664,30 @@ static void update_cnc(Simulation *s, float dt)
     float target_rpm = 0.0f;
     switch (c->phase) {
     case CNC_LOADED:
-        if (robot01_clear_of_cnc(s)) { c->phase = CNC_DOOR_CLOSING; c->timer = 0.0f; }
+        if (robot01_clear_of_cnc(s)) {
+            bool change = orders_cnc_setup_begin(&s->orders, orders_part_variant(&s->orders, c->product), s->time);
+            if (change) sim_log(s, EVENT_INFO, "CNC01 tool change for %s", pid(&s->products[c->product]));
+            c->phase = change ? CNC_SETUP : CNC_DOOR_CLOSING;
+            c->timer = 0.0f;
+        }
+        break;
+    case CNC_SETUP:
+        if (orders_cnc_setup_update(&s->orders, c->timer, s->layout.cnc_tool_pocket, &a->cnc_head_offset, s->time)) {
+            c->phase = CNC_DOOR_CLOSING;
+            c->timer = 0.0f;
+        }
         break;
     case CNC_DOOR_CLOSING:
         a->cnc_door = 1.0f - clamp01(c->timer / DOOR_TIME);
         if (c->timer >= DOOR_TIME) {
             c->phase = CNC_MACHINING;
             c->timer = 0.0f;
+            orders_gantt_begin(&s->orders, GANTT_CNC, GANTT_RUN, orders_part_variant(&s->orders, c->product), s->time);
             sim_log(s, EVENT_INFO, "CNC01 machining %s", pid(&s->products[c->product]));
         }
         break;
     case CNC_MACHINING: {
-        float T = s->settings.machining_time;
+        float T = orders_machining_time(&s->orders, c->product, s->settings.machining_time);
         float t = clamp01(c->timer / T);
         float plunge = ease_smoothstep(t / 0.12f) * (1.0f - ease_smoothstep((t - 0.88f) / 0.12f));
         float u = clamp01((t - 0.12f) / 0.76f) * 2.0f * MATH_PI * 2.0f;
@@ -678,7 +696,8 @@ static void update_cnc(Simulation *s, float dt)
         if (c->timer >= T) {
             Product *p = &s->products[c->product];
             p->look = LOOK_MACHINED;
-            p->defect = rng_float(s) < s->settings.defect_rate;
+            p->defect = rng_float(s) < orders_defect_rate(&s->orders, c->product, s->settings.defect_rate);
+            orders_gantt_end(&s->orders, GANTT_CNC, s->time);
             c->phase = CNC_DOOR_OPENING;
             c->timer = 0.0f;
             c->cycles++;
@@ -707,9 +726,8 @@ static void update_cap_feeder(Simulation *s, float dt)
             s->anim.cap_transform = transform_translation_v(s->layout.cap_feeder);
         }
     }
-    int asm_product = s->station[STATION_ASSEMBLY].product;
+    orders_cap_feeder_step(s, dt);
     s->anim.cap_visible = s->cap_ready || s->cap_held;
-    s->anim.cap_category = asm_product >= 0 ? s->products[asm_product].category : 0;
 }
 
 static void update_inspection(Simulation *s, float dt)
@@ -822,6 +840,7 @@ static void update_sorter(Simulation *s, float dt)
             product_transition(p, STAGE_REJECTED);
             s->reject_count++;
             s->counters.rejected++;
+            orders_sim_part_rejected(s, st->product);
             sim_log(s, EVENT_WARNING, "%s diverted to reject bin (%d/%d)", pid(p), s->reject_count, REJECT_BIN_CAPACITY);
             st->product = -1;
             st->phase = SORT_IDLE;
@@ -967,6 +986,7 @@ static void update_palletizer(Simulation *s, float dt)
         p->finished_at = s->time;
         product_transition(p, STAGE_COMPLETED);
         s->counters.completed++;
+        orders_sim_part_good(s, st->product);
         s->counters.completed_by_category[p->category]++;
         s->counters.cycle_time_sum += p->finished_at - p->created_at;
         s->counters.throughput[s->counters.throughput_head]++;
@@ -1031,6 +1051,7 @@ static void update_status(Simulation *s, float dt)
     }
     int queue = sim_conveyor_count(s, CONV_C1);
     if (queue >= INFEED_MAX_QUEUE) set_status(&S[STATION_RAW_STORAGE], MACHINE_WAITING, "Infeed full (%d parts)", queue);
+    else if (orders_next_release(&s->orders) < 0) set_status(&S[STATION_RAW_STORAGE], MACHINE_IDLE, "No open orders");
     else set_status(&S[STATION_RAW_STORAGE], MACHINE_WORKING, "Next release in %.0f s",
                     fmaxf(0.0f, s->settings.spawn_interval - s->spawn_timer));
 
@@ -1047,9 +1068,9 @@ static void update_status(Simulation *s, float dt)
     }
 
     static const char *CNC[] = {"Empty, door open", "Robot loading", "Part loaded", "Closing door", "Machining",
-                                "Opening door", "Done, awaiting unload", "Robot unloading"};
+                                "Opening door", "Done, awaiting unload", "Robot unloading", "Tool change"};
     StationStatus *c = &S[STATION_CNC];
-    MachineState cs = (c->phase == CNC_EMPTY) ? MACHINE_IDLE
+    MachineState cs = (c->phase == CNC_SETUP) ? MACHINE_SETUP : (c->phase == CNC_EMPTY) ? MACHINE_IDLE
                     : (c->phase == CNC_DONE || c->phase == CNC_LOADED) ? MACHINE_WAITING : MACHINE_WORKING;
     set_status(c, cs, "%s", CNC[c->phase]);
 
@@ -1058,6 +1079,7 @@ static void update_status(Simulation *s, float dt)
     StationStatus *a = &S[STATION_ASSEMBLY];
     set_status(a, a->phase == ASM_EMPTY ? MACHINE_IDLE : a->phase == ASM_ASSEMBLED ? MACHINE_WAITING : MACHINE_WORKING,
                "%s", ASM[a->phase]);
+    if (s->orders.cap_purging) set_status(a, MACHINE_SETUP, "Cap colour change");
 
     StationStatus *in = &S[STATION_INSPECTION];
     set_status(in, in->phase == INSP_IDLE ? MACHINE_IDLE : MACHINE_WORKING, "%s",
@@ -1111,6 +1133,7 @@ void sim_step(Simulation *s, float dt)
         s->time += dt;
         s->run_time += dt;
         int released = s->counters.spawned;
+        orders_sim_step(s);
         update_spawner(s, dt);
         if (s->counters.spawned > released) asrs_request_retrieval(&s->asrs);
         asrs_step(&s->asrs, dt);

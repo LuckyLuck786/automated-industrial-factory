@@ -14,6 +14,7 @@ from mathutils import Euler
 from common import MeshBuilder, make_empty, make_object, text_mesh, rotate_mesh_x90
 from layout import (ASM_FIXTURE, BELT_TOP, BELT_WIDTH, C3, C4, CAP_FEEDER, CNC_FIXTURE, INSPECT_X,
                     PACKAGE_Y, PALLET_CENTER, REJECT_BIN, SORTER_X)
+from layout import CNC_MAGAZINE_DISC_Z, CNC_MAGAZINE_OFFSET, CNC_MAGAZINE_RADIUS, CNC_TOOL_POCKETS
 
 TABLE_TOP = 0.90
 OPEN_TOP = 2.14      # top of the CNC door opening (robot forearm clearance)
@@ -137,6 +138,36 @@ def build_cnc(coll, M):
     status_lamp("CNC01_StatusLamp", coll, M, (x1 - 0.15, y0 + 0.15, h + 0.15), pole=0.15)
     hmi_panel("CNC01_HMI", coll, M, (x1 + 0.35, y0 + 0.05, 1.25), 0.0)
     label_text("CNC01_Label", coll, M, "CNC 01", (fx, y0 - 0.002, 2.20), 0.11, mat="steel_dark")
+    build_cnc_tool_magazine(coll, M, x1)
+
+
+def build_cnc_tool_magazine(coll, M, wall_x):
+    """Feature 08: carousel tool magazine. The carousel (dynamic) turns about its
+    vertical axis during tool changes; pocket 0 starts at the west pickup point,
+    marked by Spot_CNC_ToolPocket at the height the spindle origin has when the
+    spindle tip is seated on a tool holder."""
+    fx, fy = CNC_FIXTURE
+    mx, my = fx + CNC_MAGAZINE_OFFSET[0], fy + CNC_MAGAZINE_OFFSET[1]
+    disc_z, holder_h, tip_to_origin = CNC_MAGAZINE_DISC_Z, 0.10, 0.21
+    # Static bracket from the right wall to the carousel hub.
+    b = MeshBuilder()
+    b.box_minmax((mx - 0.03, my - 0.03, disc_z + 0.02), (mx + 0.03, my + 0.03, 1.62), M["steel_dark"])
+    b.box_minmax((mx - 0.03, my - 0.04, 1.56), (wall_x - 0.08, my + 0.04, 1.62), M["steel_dark"])
+    _part("CNC01_MagazineBracket", coll, b)
+    # Carousel: disc, hub and one holder per pocket; a yellow tab marks pocket 0.
+    c = (mx, my, disc_z)
+    b = MeshBuilder(c)
+    b.cylinder((mx, my, disc_z - 0.015), CNC_MAGAZINE_RADIUS + 0.05, 0.03, M["machine_grey"], segments=32)
+    b.cylinder((mx, my, disc_z + 0.01), 0.05, 0.02, M["steel_dark"], segments=16)
+    for k in range(CNC_TOOL_POCKETS):
+        a = math.pi + 2.0 * math.pi * k / CNC_TOOL_POCKETS
+        px, py = mx + CNC_MAGAZINE_RADIUS * math.cos(a), my + CNC_MAGAZINE_RADIUS * math.sin(a)
+        b.cylinder((px, py, disc_z + holder_h * 0.35), 0.03, holder_h * 0.7, M["steel_dark"], segments=12)
+        b.cylinder((px, py, disc_z + holder_h * 0.85), 0.018, holder_h * 0.3, M["chrome"], segments=10)
+    b.box((mx - CNC_MAGAZINE_RADIUS - 0.045, my, disc_z - 0.015), (0.02, 0.04, 0.032), M["safety_yellow"])
+    _part("CNC01_ToolMagazine", coll, b, props={"dynamic": 1}, location=c)
+    make_empty("Spot_CNC_ToolPocket", coll,
+               location=(mx - CNC_MAGAZINE_RADIUS, my, disc_z + holder_h + tip_to_origin))
 
 
 # --------------------------------------------------------------------------

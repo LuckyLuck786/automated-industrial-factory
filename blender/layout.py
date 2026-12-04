@@ -138,3 +138,11 @@ WELD_POWER_SOURCE = (-13.0, -7.6)
 WELD_FUME_COLUMN = (-13.4, -4.2)
 WELD_HOOD = (-10.5, -6.2, 2.5)                 # hood skirt bottom above the robot-side fixture
 WELD_LABEL = (-10.75, -3.3, 2.7)
+
+# --------------------------------------------------------------------------
+# Feature 08: CNC tool magazine (orders, variants and changeovers)
+# --------------------------------------------------------------------------
+CNC_MAGAZINE_OFFSET = (0.70, 0.45)   # magazine centre relative to CNC_FIXTURE (x, y)
+CNC_MAGAZINE_RADIUS = 0.17           # pocket circle radius
+CNC_MAGAZINE_DISC_Z = 1.31           # top of the carousel disc
+CNC_TOOL_POCKETS = 8                 # must match TOOL_POCKETS in include/orders.h

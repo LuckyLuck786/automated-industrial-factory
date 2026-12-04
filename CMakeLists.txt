@@ -47,6 +47,7 @@ add_library(factory_core STATIC
   src/conveyor.c
   src/production.c
   src/simulation.c
+  src/orders.c
   src/energy.c
   src/heatmap.c
   src/ssao_kernel.c
@@ -66,7 +67,7 @@ endif()
 # Unit tests (CTest)
 # ---------------------------------------------------------------------------
 enable_testing()
-foreach(test_name matrix bezier collision kinematics production ssao workers tangents asrs energy welding)
+foreach(test_name matrix bezier collision kinematics production ssao workers tangents asrs energy welding orders)
   add_executable(test_${test_name} tests/test_${test_name}.c)
   target_link_libraries(test_${test_name} PRIVATE factory_core)
   target_compile_options(test_${test_name} PRIVATE ${FACTORY_WARNINGS})

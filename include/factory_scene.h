@@ -60,6 +60,7 @@ typedef struct {
     NodeRef robot_lamp[ROBOT_COUNT];
 
     NodeRef cnc_door, cnc_head, cnc_spindle, scan_light, pusher, sealer;
+    NodeRef cnc_magazine; /* feature 08: tool magazine, turns during tool changes */
     NodeRef gantry_bridge, gantry_carriage, gantry_head;
     NodeRef lamp[STATION_COUNT];
     NodeRef control_lamp;
