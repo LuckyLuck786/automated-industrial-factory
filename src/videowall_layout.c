@@ -34,6 +34,7 @@ AndonState andon_state(MachineState machine, SimRunState run)
     case MACHINE_STOPPED: return ANDON_STOPPED;
     case MACHINE_IDLE:
     case MACHINE_WAITING:
+    case MACHINE_SETUP: /* feature 08: changeover, the station is not producing */
     default: return ANDON_WAITING;
     }
 }
