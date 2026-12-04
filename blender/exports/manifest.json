@@ -276,6 +276,27 @@
    "flags": {}
   },
   {
+   "name": "Andon_Board",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Andon_ScreenNorth",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "noshadow": 1
+   }
+  },
+  {
+   "name": "Andon_ScreenSouth",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "noshadow": 1
+   }
+  },
+  {
    "name": "C1_Belt",
    "type": "MESH",
    "flags": {
@@ -1625,6 +1646,14 @@
    "type": "MESH",
    "flags": {
     "dynamic": 1
+   }
+  },
+  {
+   "name": "ControlRoom_VideoWallScreen",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1,
+    "noshadow": 1
    }
   },
   {
