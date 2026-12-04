@@ -17,16 +17,17 @@
 #include "collision.h"
 #include "daylight.h"
 #include "model_loader.h"
+#include "ui.h"
 
 #define SHAFTS_MAX_STRIPS 8
+#define SHAFTS_CAPTURE_SUNSET_HOURS 18.5f /* --screenshots view at sunset */
 
 struct Renderer;
-struct UI;
 
 typedef struct {
     unsigned prog, vao, vbo;
     int u_box, u_box_inverse, u_view_projection, u_camera_pos, u_sun_dir, u_sun_color, u_light_vp, u_shadow_map,
-        u_hall_min, u_hall_max, u_time, u_strength;
+        u_hall_min, u_hall_max, u_time, u_strength, u_roof_map;
     AABB strips[SHAFTS_MAX_STRIPS]; /* skylight glass, GL world */
     int strip_count;
     AABB hall;
@@ -46,6 +47,6 @@ void shafts_apply_daylight(Shafts *s, struct Renderer *r, float hours);
 /* Inside renderer_draw: HDR target bound, after the transparent pass. */
 void shafts_draw(const Shafts *s, const struct Renderer *r);
 /* Depth/Light page controls; `y` advances past them. */
-void shafts_ui(struct UI *ui, DaylightClock *clock, struct Renderer *r, float x, float *y, float w);
+void shafts_ui(UI *ui, DaylightClock *clock, struct Renderer *r, float x, float *y, float w);
 
 #endif

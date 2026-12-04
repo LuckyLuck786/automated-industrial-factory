@@ -112,6 +112,7 @@ if(FACTORY_BUILD_APP)
     src/renderer.c
     src/ssao.c
     src/post.c # feature 10: HDR target, bloom, floor reflections, tone mapping
+    src/shafts.c # feature 11: day/night lights, light shafts
     src/lighting.c
     src/camera.c
     src/input.c

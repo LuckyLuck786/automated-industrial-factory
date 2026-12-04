@@ -19,6 +19,7 @@
 #define CSM_SPLIT_DISTANCE 8.0f /* view depth (m) covered by cascade 0, see docs/features/11 */
 #define CSM_BLEND_BAND 1.5f     /* cascade 0 fades into cascade 1 over this depth (m) */
 #define CSM_EDGE_TEXELS 2.0f    /* radius margin: snapping moves the cascade up to one texel */
+#define ROOF_MAP_SIZE 2048      /* roof trusses and purlins for the light shafts (3 cm texels) */
 
 static char *read_text_file(const char *path)
 {
@@ -198,7 +199,9 @@ bool renderer_init(Renderer *r, const char *root)
         !create_shadow_target(r->shadow_size, &r->shadow_static_tex, &r->shadow_static_fbo))
         return false;
     r->csm_size = CSM_SIZE; /* feature 11: cascade 0, re-rendered every frame */
-    if (!create_shadow_target(r->csm_size, &r->csm_tex, &r->csm_fbo) || !shafts_init(&r->shafts, root))
+    r->roof_size = ROOF_MAP_SIZE;
+    if (!create_shadow_target(r->csm_size, &r->csm_tex, &r->csm_fbo) ||
+        !create_shadow_target(r->roof_size, &r->roof_tex, &r->roof_fbo) || !shafts_init(&r->shafts, root))
         return false;
 
     glGenVertexArrays(1, &r->empty_vao);
@@ -248,6 +251,8 @@ void renderer_shutdown(Renderer *r)
     glDeleteTextures(1, &r->shadow_static_tex);
     glDeleteFramebuffers(1, &r->csm_fbo); /* feature 11 */
     glDeleteTextures(1, &r->csm_tex);
+    glDeleteFramebuffers(1, &r->roof_fbo);
+    glDeleteTextures(1, &r->roof_tex);
     shafts_shutdown(&r->shafts);
     glDeleteVertexArrays(1, &r->empty_vao);
     glDeleteVertexArrays(1, &r->line_vao);
@@ -290,6 +295,8 @@ void renderer_begin(Renderer *r, const Camera *cam, int vx, int vy, int vw, int 
         Vec3 forward = vec3(-cam->view.m[2], -cam->view.m[6], -cam->view.m[10]); /* -row 2 of the view matrix */
         Vec3 center = vec3_add(cam->eye, vec3_scale(forward, depth));
         r->csm_vp = daylight_cascade_matrix(r->lighting.sun_dir, r->lighting.shadow_bounds, center, radius, r->csm_size);
+        r->csm_center = center;
+        r->csm_radius = radius;
         r->csm_on = true;
     }
 }
@@ -430,39 +437,58 @@ static int begin_shadow_target(Renderer *r, unsigned fbo)
     return glGetUniformLocation(r->prog_shadow, "u_model");
 }
 
-/* ---- feature 11: cascaded shadow maps ------------------------------------
- * The roof is flagged noshadow (the sun is the skylight key light), but its
- * trusses and purlins are added to the sun shadow maps so they striate the
- * light and cut the light shafts. Material names are stable (materials.py). */
+/* ---- feature 11: cascaded shadow maps and the roof occluder map ------------
+ * The roof is flagged noshadow (the sun stands for the light from the many
+ * skylights), so its trusses and purlins go into a separate map with cascade 1's
+ * light camera, sampled only by the light shafts: they cut the beams without
+ * striping the whole hall. Material names are stable (materials.py). */
 static bool roof_structure(const Material *mt)
 {
-    return strcmp(mt->name, "M_StructuralSteelBlue") == 0 || strcmp(mt->name, "M_SteelPaintedGrey") == 0;
+    return mt->alpha_mode == ALPHA_OPAQUE &&
+           (strcmp(mt->name, "M_StructuralSteelBlue") == 0 || strcmp(mt->name, "M_SteelPaintedGrey") == 0);
 }
 
-static bool casts_sun_shadow(bool cast_shadow, bool roof, const Material *mt)
+static void roof_occluder_pass(Renderer *r, Model *const *models, int count)
 {
-    return mt->alpha_mode == ALPHA_OPAQUE && (cast_shadow || (roof && roof_structure(mt)));
+    glBindFramebuffer(GL_FRAMEBUFFER, r->roof_fbo);
+    glViewport(0, 0, r->roof_size, r->roof_size);
+    glClear(GL_DEPTH_BUFFER_BIT);
+    set_mat4(glGetUniformLocation(r->prog_shadow, "u_model"), mat4_identity());
+    for (int mi = 0; mi < count; ++mi) {
+        const Model *m = models[mi];
+        for (int b = 0; b < m->batch_count; ++b) {
+            const Batch *bt = &m->batches[b];
+            if (bt->roof && roof_structure(material_of(m, bt->material))) draw_elements(r, bt->vao, bt->index_count);
+        }
+    }
 }
 
-/* World AABB against the cascade's light-space x/y square (depth: the whole scene). */
-static bool in_cascade(Mat4 vp, AABB b)
+/* Receivers that use cascade 0 lie inside the slice sphere (centre c, radius
+ * rad in shadow-map coordinates). A caster matters if its light-space box meets
+ * the sphere's disc in x/y and some part of it is nearer the light (smaller
+ * depth) than the far side of the sphere. */
+typedef struct { Vec3 c; float rad, depth_far; } CascadeCull;
+
+static bool in_cascade(Mat4 vp, const CascadeCull *k, AABB b)
 {
-    float lo[2] = {1e30f, 1e30f}, hi[2] = {-1e30f, -1e30f};
+    Vec3 lo = vec3(1e30f, 1e30f, 1e30f), hi = vec3(-1e30f, -1e30f, -1e30f);
     for (int i = 0; i < 8; ++i) {
         Vec3 p = mat4_transform_point(vp, vec3((i & 1) ? b.max.x : b.min.x, (i & 2) ? b.max.y : b.min.y,
                                                (i & 4) ? b.max.z : b.min.z));
-        lo[0] = fminf(lo[0], p.x); hi[0] = fmaxf(hi[0], p.x);
-        lo[1] = fminf(lo[1], p.y); hi[1] = fmaxf(hi[1], p.y);
+        lo = vec3_min(lo, p);
+        hi = vec3_max(hi, p);
     }
-    return hi[0] >= -1.0f && lo[0] <= 1.0f && hi[1] >= -1.0f && lo[1] <= 1.0f;
+    if (lo.z > k->depth_far) return false;
+    float dx = fmaxf(fmaxf(lo.x - k->c.x, k->c.x - hi.x), 0.0f), dy = fmaxf(fmaxf(lo.y - k->c.y, k->c.y - hi.y), 0.0f);
+    return dx * dx + dy * dy <= k->rad * k->rad;
 }
 
-static void draw_mesh_casters(Renderer *r, const Model *m, int mesh_index, bool cast_shadow, bool roof)
+static void draw_mesh_casters(Renderer *r, const Model *m, int mesh_index)
 {
     const Mesh *mesh = &m->meshes[mesh_index];
     for (int p = 0; p < mesh->primitive_count; ++p) {
         const Primitive *pr = &m->prims[mesh->first_primitive + p];
-        if (casts_sun_shadow(cast_shadow, roof, material_of(m, pr->material))) draw_elements(r, pr->vao, pr->index_count);
+        if (material_of(m, pr->material)->alpha_mode == ALPHA_OPAQUE) draw_elements(r, pr->vao, pr->index_count);
     }
 }
 
@@ -481,22 +507,29 @@ static void cascade0_pass(Renderer *r, Model *const *models, int count)
     glUseProgram(r->prog_shadow);
     set_mat4(glGetUniformLocation(r->prog_shadow, "u_light_view_projection"), r->csm_vp);
     int loc_model = glGetUniformLocation(r->prog_shadow, "u_model");
+    /* Orthographic light camera: one metre is the same NDC distance everywhere, so the
+     * sphere radius scales by the length of the matrix rows (x/y equal, z separate). */
+    const float *v = r->csm_vp.m;
+    CascadeCull k;
+    k.c = mat4_transform_point(r->csm_vp, r->csm_center);
+    k.rad = r->csm_radius * sqrtf(v[0] * v[0] + v[4] * v[4] + v[8] * v[8]);
+    k.depth_far = k.c.z + r->csm_radius * sqrtf(v[2] * v[2] + v[6] * v[6] + v[10] * v[10]);
     for (int mi = 0; mi < count; ++mi) {
         const Model *m = models[mi];
         for (int i = 0; i < m->node_count; ++i) {
             const ModelNode *n = &m->nodes[i];
-            if (n->mesh < 0 || !n->visible || (!n->cast_shadow && !n->roof)) continue;
-            if (!in_cascade(r->csm_vp, model_node_bounds(m, i))) continue;
+            if (n->mesh < 0 || !n->visible || !n->cast_shadow) continue;
+            if (!in_cascade(r->csm_vp, &k, model_node_bounds(m, i))) continue;
             set_mat4(loc_model, n->world);
-            draw_mesh_casters(r, m, n->mesh, n->cast_shadow, n->roof);
+            draw_mesh_casters(r, m, n->mesh);
         }
     }
     for (int i = 0; i < r->instance_count; ++i) {
         const MeshInstance *in = &r->instances[i];
         if (!in->cast_shadow) continue;
-        if (!in_cascade(r->csm_vp, aabb_transform(in->model->meshes[in->mesh].bounds, in->world))) continue;
+        if (!in_cascade(r->csm_vp, &k, aabb_transform(in->model->meshes[in->mesh].bounds, in->world))) continue;
         set_mat4(loc_model, in->world);
-        draw_mesh_casters(r, in->model, in->mesh, true, false);
+        draw_mesh_casters(r, in->model, in->mesh);
     }
     glDisable(GL_POLYGON_OFFSET_FILL);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -516,10 +549,11 @@ static void shadow_pass(Renderer *r, Model *const *models, int count)
             const Model *m = models[mi];
             for (int b = 0; b < m->batch_count; ++b) {
                 const Batch *bt = &m->batches[b];
-                if (!casts_sun_shadow(bt->cast_shadow, bt->roof, material_of(m, bt->material))) continue; /* feature 11 */
+                if (!bt->cast_shadow || material_of(m, bt->material)->alpha_mode != ALPHA_OPAQUE) continue;
                 draw_elements(r, bt->vao, bt->index_count);
             }
         }
+        roof_occluder_pass(r, models, count); /* feature 11: same light camera, redrawn with the cache */
         r->shadow_static_light_vp = r->light_vp;
         r->shadow_static_valid = true;
     }

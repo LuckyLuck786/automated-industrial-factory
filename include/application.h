@@ -108,6 +108,9 @@ typedef struct Application {
     float map_cx, map_cz;
     ClipStats map_stats;
 
+    /* feature 11: visual time of day (not the simulation clock) */
+    DaylightClock daylight;
+
     /* capture */
     bool screenshot_requested;
     AutoCapture capture;

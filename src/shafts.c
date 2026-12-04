@@ -16,6 +16,7 @@
 #define LAMP_MATERIAL "M_LampEmissive"
 #define GLASS_MATERIAL "M_SkylightGlass"
 #define SHADOW_TEXTURE_UNIT 2           /* cascade 1, as bound by the factory program */
+#define ROOF_TEXTURE_UNIT 4             /* roof occluder map (units 0-3, 5-7 are taken) */
 #define CUBE_VERTS 36
 #define DISPLAY_GAMMA 2.2f
 #define SKYLIGHT_GLOW_SCALE 0.6f        /* skylight glass emission = sky horizon colour times this */
@@ -67,7 +68,7 @@ bool shafts_init(Shafts *s, const char *root)
 #define LOC(field, name) s->field = glGetUniformLocation(s->prog, name)
     LOC(u_box, "u_box"); LOC(u_box_inverse, "u_box_inverse"); LOC(u_view_projection, "u_view_projection");
     LOC(u_camera_pos, "u_camera_pos"); LOC(u_sun_dir, "u_sun_dir"); LOC(u_sun_color, "u_sun_color");
-    LOC(u_light_vp, "u_light_view_projection"); LOC(u_shadow_map, "u_shadow_map");
+    LOC(u_light_vp, "u_light_view_projection"); LOC(u_shadow_map, "u_shadow_map"); LOC(u_roof_map, "u_roof_map");
     LOC(u_hall_min, "u_hall_min"); LOC(u_hall_max, "u_hall_max"); LOC(u_time, "u_time"); LOC(u_strength, "u_strength");
 #undef LOC
     float cube[CUBE_VERTS][3];
@@ -178,6 +179,9 @@ void shafts_draw(const Shafts *s, const Renderer *r)
     glUniform1i(s->u_shadow_map, SHADOW_TEXTURE_UNIT);
     glActiveTexture(GL_TEXTURE0 + SHADOW_TEXTURE_UNIT);
     glBindTexture(GL_TEXTURE_2D, r->shadow_tex);
+    glUniform1i(s->u_roof_map, ROOF_TEXTURE_UNIT);
+    glActiveTexture(GL_TEXTURE0 + ROOF_TEXTURE_UNIT);
+    glBindTexture(GL_TEXTURE_2D, r->roof_tex);
 
     /* Additive, depth-tested against the scene, no depth writes. */
     glEnable(GL_BLEND);

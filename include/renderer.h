@@ -133,7 +133,11 @@ typedef struct Renderer {
     unsigned csm_fbo, csm_tex;
     int csm_size;
     Mat4 csm_vp;
+    Vec3 csm_center;    /* slice sphere (world), for caster culling */
+    float csm_radius;
     bool csm_on;        /* cascade 0 rendered this frame */
+    unsigned roof_fbo, roof_tex; /* roof structure only, cascade 1's light camera (light shafts) */
+    int roof_size;
     Shafts shafts;      /* feature 11: day/night state and light shafts */
 } Renderer;
 

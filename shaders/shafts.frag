@@ -2,8 +2,8 @@
 // Volumetric sun shafts (feature 11). The camera ray through this pixel is
 // intersected with the shaft box (slab test in the box's unit-cube space) and with
 // the hall, then ray-marched in SHAFT_STEPS steps. Each step looks up the
-// whole-hall sun shadow map (cascade 1), so trusses, purlins and machines cut the
-// beam. In-scattering uses the Henyey-Greenstein phase function; animated 3D value
+// whole-hall sun shadow map (cascade 1, machines and racks) and the roof occluder
+// map (trusses and purlins, same light camera), so both cut the beam. In-scattering uses the Henyey-Greenstein phase function; animated 3D value
 // noise makes drifting dust. Output: additive linear HDR radiance.
 in vec3 v_world;
 out vec4 frag_color;
@@ -14,6 +14,7 @@ uniform vec3 u_sun_dir;              // direction the light travels
 uniform vec3 u_sun_color;
 uniform mat4 u_light_view_projection;
 uniform sampler2DShadow u_shadow_map;
+uniform sampler2DShadow u_roof_map;
 uniform vec3 u_hall_min, u_hall_max;
 uniform float u_time;
 uniform float u_strength;            // scattering coefficient (1/m) times the sun fade
@@ -85,7 +86,8 @@ void main()
         float floor_fade = smoothstep(0.0, FLOOR_FADE, p.y - u_hall_min.y);
         vec4 lc = u_light_view_projection * vec4(p, 1.0);
         vec3 s = lc.xyz / lc.w * 0.5 + 0.5;
-        float lit = texture(u_shadow_map, vec3(s.xy, s.z - SHADOW_BIAS));
+        vec3 sc = vec3(s.xy, s.z - SHADOW_BIAS);
+        float lit = texture(u_shadow_map, sc) * texture(u_roof_map, sc);
         float dust = 0.45 + 1.1 * value_noise(p * DUST_SCALE + DUST_DRIFT * u_time);
         sum += lit * dust * edge * floor_fade;
     }
