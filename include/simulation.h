@@ -13,12 +13,15 @@
 
 #include <stdint.h>
 
+#include "agv.h"
 #include "asrs.h"
 #include "welding.h"
+#include "overhead.h"
 #include "collision.h"
 #include "conveyor.h"
 #include "energy.h"
 #include "heatmap.h"
+#include "oee.h"
 #include "orders.h"
 #include "production.h"
 #include "robot.h"
@@ -26,7 +29,7 @@
 
 #define SIM_DT (1.0f / 120.0f)
 #define SIM_MAX_PRODUCTS 96
-#define SIM_MAX_OBSTACLES 64
+#define SIM_MAX_OBSTACLES 128
 #define SIM_EVENT_CAPACITY 64
 #define SIM_THROUGHPUT_BINS 20
 #define SIM_THROUGHPUT_BIN_SECONDS 30.0f
@@ -55,7 +58,9 @@ typedef enum {
     STATION_COUNT
 } StationId;
 
-typedef enum { MACHINE_IDLE, MACHINE_WORKING, MACHINE_WAITING, MACHINE_FAULT, MACHINE_STOPPED, MACHINE_SETUP } MachineState;
+typedef enum {
+    MACHINE_IDLE, MACHINE_WORKING, MACHINE_WAITING, MACHINE_FAULT, MACHINE_STOPPED, MACHINE_MAINTENANCE, MACHINE_SETUP
+} MachineState;
 typedef enum { SIM_READY, SIM_RUNNING, SIM_PAUSED, SIM_ESTOP } SimRunState;
 typedef enum {
     SIM_CMD_START,
@@ -114,11 +119,13 @@ typedef struct FactoryLayout {
     char obstacle_name[SIM_MAX_OBSTACLES][32];
     int obstacle_count;
 
+    AgvRoadmap agv_map; /* empty: no AGV fleet (palletiser exchanges pallets by itself) */
     WorkerLayout workers; /* walkway graph, schedules, cells and light curtains */
     AsrsLayout asrs; /* AS/RS high-bay store (present = false: none) */
     AABB hall;          /* building floor extent: heat map grid (feature 7) */
     int high_bay_lamps; /* Lamp_* markers: lighting load of the energy model */
     WeldingLayout welding; /* feature 04: welding cell (present = false: none) */
+    OverheadLayout overhead; /* overhead conveyor (segment_count = 0: none) */
     Vec3 cnc_tool_pocket;  /* feature 08: spindle head offset that seats the spindle in the magazine pickup pocket */
 } FactoryLayout;
 
@@ -223,11 +230,14 @@ typedef struct Simulation {
     int event_head, event_count;
     unsigned alarms;
 
+    AgvFleet agv;
     Workers workers; /* people on the floor and the robots' safety speed scale */
     Asrs asrs; /* high-bay store feeding raw bins (src/asrs.c) */
     EnergyMeter energy; /* electrical power and energy per asset (src/energy.c) */
     Heatmap heatmap;    /* floor traffic heat map (src/heatmap.c) */
     WeldingCell welding; /* feature 04: Robot03 welding cell (src/welding.c) */
+    DigitalTwin twin; /* OEE and predictive maintenance (src/oee.c, src/maintenance.c) */
+    Overhead overhead; /* power-and-free conveyor and finishing booth (src/overhead.c) */
     OrderSystem orders;  /* feature 08: customer orders, dispatch and changeovers (src/orders.c) */
 } Simulation;
 
@@ -246,6 +256,7 @@ float sim_average_cycle_time(const Simulation *s);
 float sim_utilisation(const Simulation *s, StationId id);
 Vec3 sim_pallet_slot(const Simulation *s, int k);
 int sim_conveyor_count(const Simulation *s, ConveyorId c);
+float sim_random(Simulation *s); /* 0..1 from the seeded xorshift stream */
 
 const char *sim_run_state_name(SimRunState state);
 const char *sim_machine_state_name(MachineState state);

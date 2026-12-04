@@ -25,6 +25,7 @@
 #define HEATMAP_PRODUCT_WEIGHT 1.0f
 #define HEATMAP_ROBOT_WEIGHT 1.0f
 #define HEATMAP_WORKER_WEIGHT 1.0f
+#define HEATMAP_AGV_WEIGHT 1.0f
 
 typedef struct Heatmap {
     bool valid;

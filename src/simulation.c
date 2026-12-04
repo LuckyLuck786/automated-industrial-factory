@@ -50,7 +50,7 @@ static const char *STATION_NAMES[STATION_COUNT] = {
     "Assembly Station", "Quality Inspection", "Automated Sorting", "Packaging", "Palletiser", "Conveyor Network",
 };
 static const char *RUN_NAMES[] = {"READY", "RUNNING", "PAUSED", "EMERGENCY STOP"};
-static const char *MACHINE_NAMES[] = {"IDLE", "WORKING", "WAITING", "FAULT", "STOPPED", "SETUP"};
+static const char *MACHINE_NAMES[] = {"IDLE", "WORKING", "WAITING", "FAULT", "STOPPED", "MAINTENANCE", "SETUP"};
 static const char *ALARM_NAMES[ALARM_COUNT] = {
     "Emergency stop active", "Reject bin full", "Robot 01 collision", "Robot 02 collision",
     "Robot 01 IK target unreachable", "Robot 02 IK target unreachable", "Infeed conveyor backlog",
@@ -129,6 +129,8 @@ static const char *pid(const Product *p)
     snprintf(buf[slot], sizeof(buf[slot]), "P-%04d", p->id);
     return buf[slot];
 }
+
+float sim_random(Simulation *s) { return rng_float(s); }
 
 void sim_log(Simulation *s, EventSeverity severity, const char *fmt, ...)
 {
@@ -304,7 +306,17 @@ void sim_reset(Simulation *s)
     if (!heatmap_init(&s->heatmap, L->hall.min.x, L->hall.min.z, L->hall.max.x, L->hall.max.z, HEATMAP_CELL_M))
         sim_log(s, EVENT_WARNING, "Heat map disabled: layout hall extent missing or too large");
     welding_reset(&s->welding, &L->welding, false);
+    oee_reset(&s->twin.oee);
+    maint_reset(s);
+    if (!overhead_init(&s->overhead, &L->overhead)) sim_log(s, EVENT_ALARM, "Overhead conveyor layout invalid");
+    /* Welding hands finished frames to the overhead conveyor when both exist. */
+    if (L->welding.present && L->overhead.segment_count > 0) {
+        welding_set_external_pickup(&s->welding, true);
+        s->overhead.auto_feed = false;
+    }
     sim_log(s, EVENT_INFO, "System reset: seed %u, conveyor %.2f m/s", settings.seed, settings.conveyor_speed);
+    const float agv_battery[AGV_COUNT] = AGV_INITIAL_BATTERY;
+    if (!agv_fleet_reset(&s->agv, &L->agv_map, agv_battery)) sim_log(s, EVENT_ALARM, "AGV fleet disabled: invalid roadmap");
 }
 
 static void update_alarms(Simulation *s);
@@ -380,6 +392,7 @@ static void update_spawner(Simulation *s, float dt)
     s->counters.spawned++;
     s->spawn_timer = 0.0f;
     sim_log(s, EVENT_INFO, "%s %s for order %d released from raw storage", pid(p), v->sku, s->orders.book[order].id);
+    agv_request_raw_run(&s->agv);
 }
 
 static void update_conveyors(Simulation *s, float dt)
@@ -471,14 +484,15 @@ static void schedule_robots(Simulation *s)
     StationStatus *as = &s->station[STATION_ASSEMBLY];
     const Conveyor *c2 = &s->conveyors[CONV_C2], *c3 = &s->conveyors[CONV_C3];
 
-    if (robot_is_idle(&s->robots[ROBOT_01]) && s->robot_task[ROBOT_01] == TASK_NONE) {
+    if (robot_is_idle(&s->robots[ROBOT_01]) && s->robot_task[ROBOT_01] == TASK_NONE &&
+        !maint_station_halted(s, STATION_ROBOT01)) {
         if (cnc->phase == CNC_DONE && entry_clear(s, CONV_C2, DROP_S)) {
             Product *p = &s->products[cnc->product];
             float yaw = transform_yaw_from_direction(conveyor_direction(c2, DROP_S));
             assign(s, ROBOT_01, TASK_UNLOAD_CNC, cnc->product, grasp_product(s, p),
                    place_target(s, conveyor_point(c2, DROP_S), yaw));
             cnc->phase = CNC_UNLOADING;
-        } else if (cnc->phase == CNC_EMPTY) {
+        } else if (cnc->phase == CNC_EMPTY && !maint_station_halted(s, STATION_CNC)) {
             int i = ready_at_end(s, CONV_C1);
             if (i >= 0) {
                 assign(s, ROBOT_01, TASK_LOAD_CNC, i, grasp_product(s, &s->products[i]),
@@ -488,7 +502,8 @@ static void schedule_robots(Simulation *s)
         }
     }
 
-    if (robot_is_idle(&s->robots[ROBOT_02]) && s->robot_task[ROBOT_02] == TASK_NONE) {
+    if (robot_is_idle(&s->robots[ROBOT_02]) && s->robot_task[ROBOT_02] == TASK_NONE &&
+        !maint_station_halted(s, STATION_ROBOT02)) {
         if (as->phase == ASM_ASSEMBLED && entry_clear(s, CONV_C3, DROP_S)) {
             Product *p = &s->products[as->product];
             float yaw = transform_yaw_from_direction(conveyor_direction(c3, DROP_S));
@@ -629,6 +644,7 @@ static void update_robots(Simulation *s, float dt)
         }
         float rdt = dt * workers_speed_scale(&s->workers, r);
         if (rdt <= 0.0f) continue; /* protective stop: the robot holds its pose */
+        if (maint_station_halted(s, r == 0 ? STATION_ROBOT01 : STATION_ROBOT02)) continue; /* serviced */
         unsigned ev = robot_update(rb, rdt, object, s->layout.obstacles, s->layout.obstacle_count);
         if (ev & ROBOT_EVENT_GRASPED) on_grasp(s, r);
         if (ev & ROBOT_EVENT_GRASP_FAILED) on_grasp_failed(s, r);
@@ -1008,17 +1024,25 @@ static void update_palletizer(Simulation *s, float dt)
             st->phase = PAL_EXCHANGE;
             st->timer = 0.0f;
             sim_log(s, EVENT_INFO, "Pallet full: exchanging pallet");
+            agv_pallet_full(&s->agv, s->pallet_fill);
         } else {
             st->phase = PAL_IDLE;
         }
         break;
     case PAL_EXCHANGE:
+        /* With AGVs the full pallet leaves when an AGV lifts it; the next pallet
+         * starts once the spot is clear and an empty pallet is on the stand. */
+        if (s->agv.active && s->pallet_fill == 0) {
+            if (agv_pallet_spot(&s->agv) == AGV_SPOT_FILLING) st->phase = PAL_IDLE;
+            break;
+        }
+        if (s->agv.active && agv_pallet_spot(&s->agv) == AGV_SPOT_FULL) break;
         for (int i = 0; i < SIM_MAX_PRODUCTS; ++i)
             if (s->products[i].active && s->products[i].holder == HOLDER_PALLET) s->products[i].active = false;
         s->pallet_fill = 0;
         s->counters.pallets_shipped++;
         sim_log(s, EVENT_INFO, "Pallet %d shipped to finished goods", s->counters.pallets_shipped);
-        st->phase = PAL_IDLE;
+        if (!s->agv.active) st->phase = PAL_IDLE;
         break;
     default: break;
     }
@@ -1097,6 +1121,7 @@ static void update_status(Simulation *s, float dt)
     else set_status(pl, pl->phase == PAL_IDLE ? MACHINE_IDLE : MACHINE_WORKING, "Pallet %d/%d", s->pallet_fill, PALLET_CAPACITY);
     set_status(&S[STATION_CONVEYORS], MACHINE_WORKING, "%.2f m/s", s->settings.conveyor_speed);
 
+    maint_apply_status(s);
     for (int i = 0; i < STATION_COUNT; ++i)
         if (S[i].state == MACHINE_WORKING) S[i].busy_time += dt;
 }
@@ -1138,16 +1163,32 @@ void sim_step(Simulation *s, float dt)
         if (s->counters.spawned > released) asrs_request_retrieval(&s->asrs);
         asrs_step(&s->asrs, dt);
         welding_step(&s->welding, dt);
+        if (!s->overhead.auto_feed && welding_frame_ready(&s->welding) && overhead_load_station_free(&s->overhead) &&
+            welding_take_frame(&s->welding))
+            overhead_load_frame(&s->overhead);
+        overhead_step(&s->overhead, dt);
         update_conveyors(s, dt);
-        update_cnc(s, dt);
+        maint_step(s, dt);
+        if (!maint_station_halted(s, STATION_CNC)) update_cnc(s, dt);
         update_cap_feeder(s, dt);
         workers_step(&s->workers, s, dt);
         schedule_robots(s);
         update_robots(s, dt);
         update_inspection(s, dt);
-        update_sorter(s, dt);
+        if (!maint_station_halted(s, STATION_SORTER)) update_sorter(s, dt);
         update_packaging(s, dt);
         update_palletizer(s, dt);
+        FloorBody people[AGV_MAX_EXTERNAL];
+        agv_set_external_bodies(&s->agv, people, workers_floor_bodies(&s->workers, people, AGV_MAX_EXTERNAL));
+        agv_set_raw_source(&s->agv, s->layout.asrs.present, asrs_bin_ready(&s->asrs));
+        agv_step(&s->agv, dt);
+        for (int n = agv_take_raw_pickups(&s->agv); n > 0; --n)
+            if (!asrs_take_bin(&s->asrs)) sim_log(s, EVENT_ALARM, "AGV lifted a raw bin the AS/RS did not have");
+        AgvEvent ev;
+        while (agv_pop_event(&s->agv, &ev)) sim_log(s, (EventSeverity)ev.severity, "%s", ev.text);
+        FloorBody vehicles[AGV_COUNT];
+        int nv = agv_floor_bodies(&s->agv, vehicles, AGV_COUNT);
+        for (int i = 0; i < nv; ++i) heatmap_add_presence(&s->heatmap, vehicles[i].position, HEATMAP_AGV_WEIGHT, dt);
         heatmap_sample_simulation(&s->heatmap, s, dt);
 
         SimCounters *c = &s->counters;
@@ -1161,6 +1202,7 @@ void sim_step(Simulation *s, float dt)
     update_status(s, dt);
     update_alarms(s);
     energy_step(&s->energy, s, dt);
+    oee_step(s, dt);
 }
 
 /* ------------------------------------------------------------------ */

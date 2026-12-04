@@ -10,6 +10,7 @@
  *  - submits product instances for drawing.
  */
 
+#include "agv_scene.h"
 #include "camera.h"
 #include "model_loader.h"
 #include "renderer.h"
@@ -23,7 +24,7 @@ typedef struct {
 } NodeRef;
 
 #define SCENE_MAX_ROLLERS 160
-#define SCENE_MAX_ZONES 16
+#define SCENE_MAX_ZONES 24
 
 typedef struct {
     char name[48];
@@ -51,7 +52,15 @@ typedef struct {
     NodeRef pool[ASRS_POOL_BINS];
 } AsrsNodes;
 
+/* Overhead conveyor nodes, bound and posed by src/ui_overhead.c */
+#define OVERHEAD_FAN_COUNT 2
 typedef struct {
+    NodeRef carrier[OVERHEAD_MAX_CARRIERS], frame[OVERHEAD_MAX_CARRIERS];
+    int carrier_count;
+    NodeRef load_frame, unload_frame, rack[OVERHEAD_RACK_SLOTS], fan[OVERHEAD_FAN_COUNT];
+} OverheadNodes;
+
+typedef struct FactoryScene {
     Model models[MODEL_COUNT];
 
     NodeRef robot_base[ROBOT_COUNT];
@@ -74,12 +83,14 @@ typedef struct {
 
     int mesh_raw, mesh_machined, mesh_cap, mesh_box, mesh_defect;
 
+    AgvSceneNodes agv;
     SceneZone zones[SCENE_MAX_ZONES];
     int zone_count;
     AABB building;
     WorkerRig worker_rig;
     AsrsNodes asrs;
     WeldingNodes weld; /* feature 04 */
+    OverheadNodes overhead;
 } FactoryScene;
 
 bool scene_load(FactoryScene *s, const char *root_dir);
