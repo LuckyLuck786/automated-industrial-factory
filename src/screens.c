@@ -607,6 +607,8 @@ void screen_algorithms_ui(Application *app)
         ui_toggle(ui, ui_rect_make(x, y, w, 20), "Normal maps (tangent space, TBN)", &rs->normal_maps); y += 24;
         ui_toggle(ui, ui_rect_make(x, y, w, 20), "Bloom (HDR, 5-level chain)", &rs->bloom); y += 24;
         ui_toggle(ui, ui_rect_make(x, y, w, 20), "Floor reflections (SSR, half res)", &rs->reflections); y += 30;
+        shafts_ui(ui, &app->daylight, rd, x, &y, w); /* feature 11: time of day, light shafts, cascades */
+        y += 4;
         row(ui, x, y, w, "Point lights active", UI_TEXT, "%d of %d lamps", rd->lighting.point_count, rd->lighting.lamp_count); y += 19;
         row(ui, x, y, w, "Draw calls / triangles", UI_TEXT, "%d / %d", rd->draw_calls, rd->triangles); y += 19;
         break;

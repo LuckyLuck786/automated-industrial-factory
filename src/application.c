@@ -671,6 +671,7 @@ static void update_capture(Application *app, float dt)
         {SCREEN_PRODUCTION, -8, VW_TARGET_WALL, "16_control_room_video_wall"}, /* feature 12 */
         {SCREEN_PRODUCTION, -8, VW_TARGET_ANDON, "17_andon_board"},
         {SCREEN_DASHBOARD, -6, 0, "18_dashboard_orders"}, /* feature 08: orders, dispatch and changeovers */
+        {SCREEN_CINEMATIC, -7, 0, "19_cinematic_sunset"}, /* feature 11: 18:30 */
     };
     const int count = (int)(sizeof(plan) / sizeof(plan[0]));
     AutoCapture *c = &app->capture;
@@ -684,6 +685,8 @@ static void update_capture(Application *app, float dt)
         }
         if (plan[c->index].zone_station == -10) app->prod_zone = ui_overhead_zone(&app->scene);
         app->algo_page = plan[c->index].algo;
+        /* feature 11: -7 captures at sunset, every other view at the default time */
+        app->daylight.hours = plan[c->index].zone_station == -7 ? SHAFTS_CAPTURE_SUNSET_HOURS : DAYLIGHT_DEFAULT_HOURS;
         app_set_screen(app, plan[c->index].screen);
         if (plan[c->index].screen == SCREEN_CINEMATIC) { app->shot = 2; app->shot_time = 3.0f; }
         if (plan[c->index].screen == SCREEN_OVERVIEW) app->selected_zone = scene_zone_for_station(&app->scene, STATION_CNC);
@@ -696,6 +699,7 @@ static void update_capture(Application *app, float dt)
             video_wall_camera(&app->scene, (VwTarget)plan[c->index].algo, &app->camera);
         }
         if (plan[c->index].zone_station == -6) app->dash_page = DASH_ORDERS; /* feature 08 */
+        if (plan[c->index].zone_station == -7) { app->shot = 0; app->shot_time = 4.0f; app->show_heatmap = false; } /* feature 11 */
     }
     c->timer += dt;
     if (c->timer > 2.2f) {
@@ -765,6 +769,8 @@ static void frame(Application *app, float dt)
     int vy = app->fb_h - (int)((v.y + v.h) * app->scale);
     Renderer *r = &app->renderer;
     ui_welding_frame(app, dt); /* feature 04: sparks and arc light, before the lights are selected */
+    daylight_clock_advance(&app->daylight, dt); /* feature 11: sun, sky and lamps for the time of day */
+    shafts_apply_daylight(&r->shafts, r, app->daylight.hours);
     renderer_begin(r, &app->camera, vx, vy, vw, vh, (float)app->wall_time);
     int highlight = (app->screen == SCREEN_PRODUCTION && app->follow_product) ? app->follow_index : -1;
     scene_submit_products(&app->scene, &app->sim, r, highlight);
@@ -1053,6 +1059,10 @@ int app_run(const AppOptions *opt)
     }
     app.layout.hall = app.scene.building; /* feature 7: heat map grid and lighting load */
     app.layout.high_bay_lamps = app.renderer.lighting.lamp_count;
+    daylight_clock_init(&app.daylight); /* feature 11: skylight markers, lamp and glass materials */
+    if (!shafts_bind_scene(&app.renderer.shafts, &app.scene.models[MODEL_FACTORY], app.scene.building,
+                           app.renderer.lighting.lamp_color))
+        goto done;
     if (!heatmap_render_init(&app.heatmap_gl, app.root)) goto done;
     if (!video_wall_init(&app.video_wall, app.root)) goto done; /* feature 12 */
     video_wall_bind(&app.video_wall, &app.scene);

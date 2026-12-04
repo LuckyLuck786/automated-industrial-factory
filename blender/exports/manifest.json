@@ -4354,6 +4354,16 @@
    "flags": {}
   },
   {
+   "name": "Skylight_00",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Skylight_01",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
    "name": "Spot_AGV_Dock1",
    "type": "EMPTY",
    "flags": {}

@@ -30,6 +30,7 @@ from andon_generator import build_andon, video_wall_screen  # noqa: E402  featur
 from asrs_generator import build_asrs  # noqa: E402
 from welding_generator import build_welding  # noqa: E402
 from overhead_generator import build_overhead  # noqa: E402
+from daylight_generator import build_daylight  # noqa: E402  feature 11
 from conveyor_generator import build_belt_conveyor, build_curve_conveyor, build_roller_conveyor  # noqa: E402
 from layout import (BELT_TOP, BELT_WIDTH, BUILDING_HEIGHT, BUILDING_X, BUILDING_Y, C1, C2, C3, C4,  # noqa: E402
                     CAP_FEEDER, CNC_FIXTURE, ASM_FIXTURE, COLUMN_X, CONTROL_ROOM, CURVE_CENTER,
@@ -719,6 +720,7 @@ def main():
     build_welding(factory, machines, robots, products, M, fence_run, build_robot)  # feature 04
     build_overhead(factory, machines, M, collection_markers(factory))
     build_andon(factory, M)  # feature 12
+    build_daylight(factory, collection_markers(factory))  # feature 11: skylight markers
     build_machines(machines, M)
     build_workers(factory, machines)
     for name, (pos, yaw) in ROBOTS.items():
