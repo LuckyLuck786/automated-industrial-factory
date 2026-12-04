@@ -51,6 +51,7 @@ typedef struct {
     int panel_count;
     int active_id;      /* widget being dragged */
     bool wants_mouse;   /* pointer is over a panel this frame */
+    bool flip_y;        /* feature 12: drawing into a texture sampled top row first (render-to-texture) */
 } UI;
 
 Color ui_rgba(float r, float g, float b, float a);

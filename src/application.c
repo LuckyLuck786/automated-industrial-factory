@@ -655,6 +655,8 @@ static void update_capture(Application *app, float dt)
         {SCREEN_PRODUCTION, -3, 0, "11_production_asrs"},
         {SCREEN_DASHBOARD, -4, 0, "12_dashboard_energy"}, /* feature 7: energy page, heat map on */
         {SCREEN_PRODUCTION, -5, 0, "13_production_welding"},
+        {SCREEN_PRODUCTION, -8, VW_TARGET_WALL, "14_control_room_video_wall"}, /* feature 12 */
+        {SCREEN_PRODUCTION, -8, VW_TARGET_ANDON, "15_andon_board"},
     };
     const int count = (int)(sizeof(plan) / sizeof(plan[0]));
     AutoCapture *c = &app->capture;
@@ -672,6 +674,10 @@ static void update_capture(Application *app, float dt)
         if (plan[c->index].screen == SCREEN_OVERVIEW) app->selected_zone = scene_zone_for_station(&app->scene, STATION_CNC);
         if (plan[c->index].zone_station == -2) screen_robot_lab_demo_move(app);
         if (plan[c->index].zone_station == -4) { app->dash_page = DASH_ENERGY; app->show_heatmap = true; }
+        if (plan[c->index].zone_station == -8) { /* feature 12: close camera on a live screen */
+            app->prod_zone = -1;
+            video_wall_camera(&app->scene, (VwTarget)plan[c->index].algo, &app->camera);
+        }
     }
     c->timer += dt;
     if (c->timer > 2.2f) {
@@ -752,6 +758,7 @@ static void frame(Application *app, float dt)
     if (app->screen == SCREEN_ALGORITHMS) screen_algorithms_overlay(app);
     renderer_draw_shadows(r, scene_model_list(&app->scene), MODEL_COUNT - 1);
     renderer_draw_ssao(r, scene_model_list(&app->scene), MODEL_COUNT - 1); /* SSAO (feature 09) */
+    video_wall_update(&app->video_wall, &app->sim, app->wall_time); /* feature 12: render-to-texture screens */
     heatmap_render_update(&app->heatmap_gl, &app->sim.heatmap, app->wall_time); /* feature 7 */
     r->heatmap_overlay = app->show_heatmap ? &app->heatmap_gl : NULL;
     renderer_draw(r, scene_model_list(&app->scene), MODEL_COUNT - 1); /* feature 10: off-screen HDR + post */
@@ -1000,6 +1007,8 @@ int app_run(const AppOptions *opt)
     app.layout.hall = app.scene.building; /* feature 7: heat map grid and lighting load */
     app.layout.high_bay_lamps = app.renderer.lighting.lamp_count;
     if (!heatmap_render_init(&app.heatmap_gl, app.root)) goto done;
+    if (!video_wall_init(&app.video_wall, app.root)) goto done; /* feature 12 */
+    video_wall_bind(&app.video_wall, &app.scene);
     SimSettings settings = sim_default_settings();
     sim_init(&app.sim, &app.layout, &settings);
     if (!opt->selftest_seconds && !ui_welding_init(&app)) goto done; /* feature 04 */
@@ -1076,6 +1085,7 @@ done:
     free(video_frame);
     ui_welding_shutdown(&app); /* feature 04 */
     scene_free(&app.scene);
+    video_wall_shutdown(&app.video_wall); /* feature 12 */
     ui_shutdown(&app.ui);
     heatmap_render_shutdown(&app.heatmap_gl);
     renderer_shutdown(&app.renderer);

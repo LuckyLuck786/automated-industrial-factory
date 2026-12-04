@@ -26,6 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from common import (PROJECT_ROOT, MeshBuilder, collection, generate_textures, make_empty,  # noqa: E402
                     make_object, material_records, reset_scene, rotate_mesh_x90, text_mesh)
+from andon_generator import build_andon, video_wall_screen  # noqa: E402  feature 12
 from asrs_generator import build_asrs  # noqa: E402
 from welding_generator import build_welding  # noqa: E402
 from conveyor_generator import build_belt_conveyor, build_curve_conveyor, build_roller_conveyor  # noqa: E402
@@ -512,9 +513,8 @@ def build_control_room(coll, M):
         for c in range(3):
             yc, zc = -14.8 + c * 1.25, 1.55 + r * 0.74
             b.box((x0 + 0.06, yc, zc), (0.06, 1.22, 0.71), M["steel_dark"])
-            mat = M["screen_a"] if (r + c) % 2 == 0 else M["screen_b"]
-            b.facing_quad((x0 + 0.095, yc - 0.58, zc - 0.33), (x0 + 0.095, yc + 0.58, zc - 0.33),
-                          (x0 + 0.095, yc + 0.58, zc + 0.33), (x0 + 0.095, yc - 0.58, zc + 0.33), (1, 0, 0), mat)
+    # Feature 12: the tile screens are one separate object with 0..1 UVs (live render-to-texture).
+    video_wall_screen(coll, M, x0)
     # Electrical cabinets along the south wall.
     for i in range(5):
         cx = x0 + 1.0 + i * 0.82
@@ -711,6 +711,7 @@ def main():
     build_markers(factory)
     build_asrs(factory, machines, M, collection_markers(factory))
     build_welding(factory, machines, robots, products, M, fence_run, build_robot)  # feature 04
+    build_andon(factory, M)  # feature 12
     build_machines(machines, M)
     build_workers(factory, machines)
     for name, (pos, yaw) in ROBOTS.items():

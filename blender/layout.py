@@ -138,3 +138,10 @@ WELD_POWER_SOURCE = (-13.0, -7.6)
 WELD_FUME_COLUMN = (-13.4, -4.2)
 WELD_HOOD = (-10.5, -6.2, 2.5)                 # hood skirt bottom above the robot-side fixture
 WELD_LABEL = (-10.75, -3.3, 2.7)
+
+# ---------------------------------------------------------------------------
+# Feature 12: control-room video wall and andon board (render-to-texture screens)
+# ---------------------------------------------------------------------------
+ANDON_CENTER = (-2.0, 2.6, 4.0)                # screen centre, under the roof truss at x = -2
+ANDON_SCREEN = (2.4, 0.9)                      # active area width, height (texture 1024 x 384)
+ANDON_TRUSS_Z = 8.5                            # underside of the truss bottom chord

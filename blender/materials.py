@@ -89,4 +89,9 @@ def build_materials(tex):
     M["weld_blue"] = material("M_WelderBlue", (0.08, 0.24, 0.52), 0.3, 0.45)
     M["weld_led_green"] = material("M_LightCurtainLED", (0.05, 0.5, 0.1), 0.0, 0.3, emission=(0.1, 1.0, 0.2),
                                    emission_strength=3.0)
+    # Video wall and andon board (feature 12): the emissive map is the live render-to-texture
+    # target bound per node at run time; the white emission is only the strength.
+    M["video_screen"] = material("M_VideoScreen", (0.015, 0.016, 0.018), 0.0, 0.25, emission=(1.0, 1.0, 1.0),
+                                 emission_strength=1.2)
+    M["andon_housing"] = material("M_AndonHousing", (0.05, 0.055, 0.06), 0.5, 0.5)
     return M
