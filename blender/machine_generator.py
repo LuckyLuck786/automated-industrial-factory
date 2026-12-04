@@ -138,21 +138,26 @@ def build_cnc(coll, M):
     status_lamp("CNC01_StatusLamp", coll, M, (x1 - 0.15, y0 + 0.15, h + 0.15), pole=0.15)
     hmi_panel("CNC01_HMI", coll, M, (x1 + 0.35, y0 + 0.05, 1.25), 0.0)
     label_text("CNC01_Label", coll, M, "CNC 01", (fx, y0 - 0.002, 2.20), 0.11, mat="steel_dark")
-    build_cnc_tool_magazine(coll, M, x1)
+    build_cnc_tool_magazine(coll, M, x0, x1)
 
 
-def build_cnc_tool_magazine(coll, M, wall_x):
-    """Feature 08: carousel tool magazine. The carousel (dynamic) turns about its
-    vertical axis during tool changes; pocket 0 starts at the west pickup point,
-    marked by Spot_CNC_ToolPocket at the height the spindle origin has when the
-    spindle tip is seated on a tool holder."""
+def build_cnc_tool_magazine(coll, M, x0, x1):
+    """Feature 08: carousel tool magazine inside the CNC enclosure, on the side
+    given by CNC_MAGAZINE_OFFSET. The carousel (dynamic) turns about its vertical
+    axis during tool changes. Pocket 0 starts at the pickup point on the rim that
+    faces the spindle, marked by Spot_CNC_ToolPocket at the height the spindle
+    origin has when the spindle tip is seated on a tool holder."""
     fx, fy = CNC_FIXTURE
     mx, my = fx + CNC_MAGAZINE_OFFSET[0], fy + CNC_MAGAZINE_OFFSET[1]
+    side = 1.0 if CNC_MAGAZINE_OFFSET[0] > 0.0 else -1.0  # +1: east of the spindle
+    wall_x = x1 - 0.08 if side > 0.0 else x0 + 0.08       # inner face of the side wall
+    pick_x = mx - side * CNC_MAGAZINE_RADIUS                # rim point facing the spindle
+    a0 = math.pi if side > 0.0 else 0.0
     disc_z, holder_h, tip_to_origin = CNC_MAGAZINE_DISC_Z, 0.10, 0.21
-    # Static bracket from the right wall to the carousel hub.
+    # Static bracket from the side wall to the carousel hub (below the spindle head).
     b = MeshBuilder()
     b.box_minmax((mx - 0.03, my - 0.03, disc_z + 0.02), (mx + 0.03, my + 0.03, 1.62), M["steel_dark"])
-    b.box_minmax((mx - 0.03, my - 0.04, 1.56), (wall_x - 0.08, my + 0.04, 1.62), M["steel_dark"])
+    b.box_minmax((min(mx, wall_x), my - 0.04, 1.56), (max(mx, wall_x), my + 0.04, 1.62), M["steel_dark"])
     _part("CNC01_MagazineBracket", coll, b)
     # Carousel: disc, hub and one holder per pocket; a yellow tab marks pocket 0.
     c = (mx, my, disc_z)
@@ -160,14 +165,13 @@ def build_cnc_tool_magazine(coll, M, wall_x):
     b.cylinder((mx, my, disc_z - 0.015), CNC_MAGAZINE_RADIUS + 0.05, 0.03, M["machine_grey"], segments=32)
     b.cylinder((mx, my, disc_z + 0.01), 0.05, 0.02, M["steel_dark"], segments=16)
     for k in range(CNC_TOOL_POCKETS):
-        a = math.pi + 2.0 * math.pi * k / CNC_TOOL_POCKETS
+        a = a0 + 2.0 * math.pi * k / CNC_TOOL_POCKETS
         px, py = mx + CNC_MAGAZINE_RADIUS * math.cos(a), my + CNC_MAGAZINE_RADIUS * math.sin(a)
         b.cylinder((px, py, disc_z + holder_h * 0.35), 0.03, holder_h * 0.7, M["steel_dark"], segments=12)
         b.cylinder((px, py, disc_z + holder_h * 0.85), 0.018, holder_h * 0.3, M["chrome"], segments=10)
-    b.box((mx - CNC_MAGAZINE_RADIUS - 0.045, my, disc_z - 0.015), (0.02, 0.04, 0.032), M["safety_yellow"])
+    b.box((pick_x - side * 0.045, my, disc_z - 0.015), (0.02, 0.04, 0.032), M["safety_yellow"])
     _part("CNC01_ToolMagazine", coll, b, props={"dynamic": 1}, location=c)
-    make_empty("Spot_CNC_ToolPocket", coll,
-               location=(mx - CNC_MAGAZINE_RADIUS, my, disc_z + holder_h + tip_to_origin))
+    make_empty("Spot_CNC_ToolPocket", coll, location=(pick_x, my, disc_z + holder_h + tip_to_origin))
 
 
 # --------------------------------------------------------------------------

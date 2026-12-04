@@ -27,7 +27,7 @@ static const float IDEAL_CYCLE[OEE_STATIONS] = {
     0.0f,  /* conveyor network: continuous */
 };
 
-static const char *DOWN_NAMES[DOWN_REASON_COUNT] = {"Starved", "Blocked", "Fault", "Maintenance", "Emergency stop"};
+static const char *DOWN_NAMES[DOWN_REASON_COUNT] = {"Starved", "Blocked", "Fault", "Maintenance", "Emergency stop", "Setup"};
 
 const char *oee_downtime_name(DowntimeReason r) { return (r >= 0 && r < DOWN_REASON_COUNT) ? DOWN_NAMES[r] : "?"; }
 
@@ -82,6 +82,7 @@ static int reason_of(MachineState st)
     case MACHINE_FAULT: return DOWN_FAULT;
     case MACHINE_MAINTENANCE: return DOWN_MAINTENANCE;
     case MACHINE_STOPPED: return DOWN_ESTOP;
+    case MACHINE_SETUP: return DOWN_SETUP; /* feature 08: changeover */
     default: return DOWN_STARVED;
     }
 }

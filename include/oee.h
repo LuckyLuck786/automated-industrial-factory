@@ -24,7 +24,7 @@
 #define OEE_BUCKET_SECONDS 10.0f
 #define OEE_WINDOW_BUCKETS 60    /* 60 x 10 s = 10 minutes */
 
-typedef enum { DOWN_STARVED, DOWN_BLOCKED, DOWN_FAULT, DOWN_MAINTENANCE, DOWN_ESTOP, DOWN_REASON_COUNT } DowntimeReason;
+typedef enum { DOWN_STARVED, DOWN_BLOCKED, DOWN_FAULT, DOWN_MAINTENANCE, DOWN_ESTOP, DOWN_SETUP, DOWN_REASON_COUNT } DowntimeReason;
 
 typedef struct {
     double planned, run;

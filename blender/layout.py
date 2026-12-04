@@ -216,7 +216,7 @@ OH_DRIVE_X = 2.0                                # caterpillar drive on the north
 # --------------------------------------------------------------------------
 # Feature 08: CNC tool magazine (orders, variants and changeovers)
 # --------------------------------------------------------------------------
-CNC_MAGAZINE_OFFSET = (0.70, 0.45)   # magazine centre relative to CNC_FIXTURE (x, y)
+CNC_MAGAZINE_OFFSET = (-0.70, 0.10)  # magazine centre relative to CNC_FIXTURE (x, y): west side, in view through the door
 CNC_MAGAZINE_RADIUS = 0.17           # pocket circle radius
 CNC_MAGAZINE_DISC_Z = 1.31           # top of the carousel disc
 CNC_TOOL_POCKETS = 8                 # must match TOOL_POCKETS in include/orders.h

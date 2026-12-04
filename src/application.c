@@ -668,6 +668,7 @@ static void update_capture(Application *app, float dt)
         {SCREEN_PRODUCTION, -5, 0, "13_production_welding"},
         {SCREEN_DASHBOARD, -9, 0, "14_dashboard_oee"}, /* feature 6: OEE and maintenance page */
         {SCREEN_PRODUCTION, -10, 0, "15_production_finishing"}, /* feature 5 */
+        {SCREEN_DASHBOARD, -6, 0, "16_dashboard_orders"}, /* feature 08: orders, dispatch and changeovers */
     };
     const int count = (int)(sizeof(plan) / sizeof(plan[0]));
     AutoCapture *c = &app->capture;
@@ -687,6 +688,7 @@ static void update_capture(Application *app, float dt)
         if (plan[c->index].zone_station == -2) screen_robot_lab_demo_move(app);
         app->dash_page = plan[c->index].zone_station == -9 ? DASH_OEE : DASH_LINE;
         if (plan[c->index].zone_station == -4) { app->dash_page = DASH_ENERGY; app->show_heatmap = true; }
+        if (plan[c->index].zone_station == -6) app->dash_page = DASH_ORDERS; /* feature 08 */
     }
     c->timer += dt;
     if (c->timer > 2.2f) {
@@ -888,6 +890,14 @@ static int selftest(Application *app, float seconds)
         printf("[selftest] OEE line %.1f%% (A %.1f%% P %.1f%% Q %.1f%%), work orders %d, services %d, breakdowns %d\n",
                100.0f * lo.oee, 100.0f * lo.availability, 100.0f * lo.performance, 100.0f * lo.quality,
                mt->order_count, services, breakdowns);
+    }
+    {
+        OrderKpis ok; /* feature 08 */
+        orders_kpis(&s->orders, s->time, s->run_time, &ok);
+        printf("[selftest] Orders (%s%s): done %d, open %d (late %d), on time %.0f%%, lead %.0f s, CNC tool changes %d, "
+               "cap purges %d, setup %.1f%%\n", dispatch_rule_name(s->orders.policy.rule),
+               s->orders.policy.batching ? " + batching" : "", ok.completed, ok.open, ok.late_open, ok.on_time_pct,
+               ok.avg_lead_time, ok.cnc_changeovers, ok.cap_changeovers, ok.setup_share);
     }
     printf("[selftest] %s\n", pass ? "PASS" : "FAIL");
     return pass ? 0 : 1;

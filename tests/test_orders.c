@@ -70,7 +70,7 @@ static FactoryLayout fixture_layout(void)
     L.product_size = vec3(0.30f, 0.20f, 0.24f);
     L.box_size = vec3(0.36f, 0.27f, 0.30f);
     L.cap_size = vec3(0.12f, 0.07f, 0.12f);
-    L.cnc_tool_pocket = vec3(0.53f, -0.07f, -0.45f);
+    L.cnc_tool_pocket = vec3(-0.53f, -0.07f, -0.45f);
 
     /* CNC enclosure around the robot 01 cell (door opening x -8.85..-7.15, z 0.78..2.14). */
     const float x0 = -9.3f, x1 = -6.7f, y0 = 7.05f, y1 = 9.55f;
@@ -259,14 +259,14 @@ static void test_cnc_setup_motion(void)
     orders_clear(&o, FIFO);
     CHECK(!orders_cnc_setup_begin(&o, 0, 0.0)); /* tool already loaded */
     CHECK(orders_cnc_setup_begin(&o, 2, 0.0));
-    Vec3 pocket = vec3(0.53f, -0.07f, -0.45f), head = vec3(0, 0, 0);
+    Vec3 pocket = vec3(-0.53f, -0.07f, -0.45f), head = vec3(0, 0, 0);
     float lowest = 1.0f, furthest = 0.0f, t = 0.0f;
     bool done = false;
     while (!done && t <= CNC_SETUP_TIME + 0.1f) {
         t += SIM_DT;
         done = orders_cnc_setup_update(&o, t, pocket, &head, t);
         if (head.y < lowest) lowest = head.y;
-        if (head.x > furthest) furthest = head.x;
+        if (fabsf(head.x) > fabsf(furthest)) furthest = head.x;
     }
     CHECK(done);
     CHECK_NEAR(t, CNC_SETUP_TIME, 0.02);
