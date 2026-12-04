@@ -6330,6 +6330,11 @@
    "flags": {}
   },
   {
+   "name": "CNC01_MagazineBracket",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
    "name": "CNC01_Plinth",
    "type": "MESH",
    "flags": {}
@@ -6366,6 +6371,13 @@
    "name": "CNC01_StatusLampPole",
    "type": "MESH",
    "flags": {}
+  },
+  {
+   "name": "CNC01_ToolMagazine",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
   },
   {
    "name": "CNC01_WallBack",
@@ -6967,6 +6979,11 @@
   {
    "name": "Sorter01_StatusLampPole",
    "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Spot_CNC_ToolPocket",
+   "type": "EMPTY",
    "flags": {}
   },
   {
