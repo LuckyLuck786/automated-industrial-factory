@@ -10,6 +10,7 @@
 #include "transformations.h"
 #include "ui_asrs.h"
 #include "ui_welding.h"
+#include "ui_overhead.h"
 
 static const char *MODEL_FILES[MODEL_COUNT] = {"factory.glb", "machines.glb", "robot.glb", "products.glb"};
 
@@ -75,7 +76,10 @@ static AABB prefix_bounds(const FactoryScene *s, const char *prefix)
 
 static void add_zone(FactoryScene *s, const char *name, int station, const char *prefix, const char *label_marker)
 {
-    if (s->zone_count >= SCENE_MAX_ZONES) return;
+    if (s->zone_count >= SCENE_MAX_ZONES) {
+        fprintf(stderr, "[scene] more than %d zones: \"%s\" not added, raise SCENE_MAX_ZONES\n", SCENE_MAX_ZONES, name);
+        return;
+    }
     SceneZone *z = &s->zones[s->zone_count++];
     snprintf(z->name, sizeof(z->name), "%s", name);
     snprintf(z->prefix, sizeof(z->prefix), "%s", prefix);
@@ -141,6 +145,9 @@ bool scene_load(FactoryScene *s, const char *root)
     s->lamp[STATION_PACKAGING] = require(s, "Packaging01_StatusLamp", &ok);
     s->lamp[STATION_PALLETIZER] = require(s, "Palletizer01_StatusLamp", &ok);
     s->control_lamp = require(s, "ControlRoom_StatusLamp", &ok);
+    s->video_wall_screen = require(s, "ControlRoom_VideoWallScreen", &ok); /* feature 12 */
+    s->andon_screen[0] = require(s, "Andon_ScreenSouth", &ok);
+    s->andon_screen[1] = require(s, "Andon_ScreenNorth", &ok);
     const ModelNode *door = cnode_of(s, s->cnc_door);
     s->door_travel = (door && door->travel > 0.0f) ? door->travel : 1.4f;
 
@@ -188,11 +195,15 @@ bool scene_load(FactoryScene *s, const char *root)
     add_zone(s, "Finished Goods", -1, "Finished_", "Label_FinishedGoods");
     add_zone(s, "Control Room", -1, "ControlRoom_", "Label_ControlRoom");
     add_zone(s, "Maintenance", -1, "Maintenance_", "Label_Maintenance");
+    if (!agv_scene_bind(s)) ok = false;
+    add_zone(s, AGV_ZONE_NAME, -1, AGV_ZONE_PREFIX, NULL);
     ok = worker_rig_bind(&s->worker_rig, &s->models[MODEL_MACHINES]) && ok;
     add_zone(s, ASRS_ZONE_NAME, -1, ASRS_ZONE_PREFIX, "Label_ASRS");
     if (!asrs_scene_bind(s)) ok = false;
     add_zone(s, WELD_ZONE_NAME, -1, WELD_ZONE_PREFIX, "Label_Welding");
     if (!welding_scene_bind(s)) ok = false;
+    add_zone(s, OVERHEAD_ZONE_NAME, -1, OVERHEAD_ZONE_PREFIX, "Label_Finishing");
+    if (!overhead_scene_bind(s)) ok = false;
     return ok;
 }
 
@@ -295,6 +306,7 @@ bool scene_build_layout(const FactoryScene *s, FactoryLayout *L)
     L->has_link_boxes = true;
     if (!asrs_scene_layout(s, &L->asrs)) ok = false;
     if (!welding_scene_layout(s, &L->welding)) ok = false;
+    if (!overhead_scene_layout(s, &L->overhead)) ok = false;
 
     const Model *pm = &s->models[MODEL_PRODUCTS];
     L->product_size = mesh_size(pm, "Product_Machined");
@@ -303,10 +315,16 @@ bool scene_build_layout(const FactoryScene *s, FactoryLayout *L)
 
     for (int m = 0; m < MODEL_ROBOTS; ++m) {
         const Model *md = &s->models[m];
-        for (int i = 0; i < md->node_count && L->obstacle_count < SIM_MAX_OBSTACLES; ++i) {
+        for (int i = 0; i < md->node_count; ++i) {
             if (!md->nodes[i].obstacle) continue;
             AABB b = model_node_bounds(md, i);
             if (!aabb_is_valid(b)) continue;
+            if (L->obstacle_count >= SIM_MAX_OBSTACLES) {
+                fprintf(stderr, "[scene] more than %d obstacles (at %s): raise SIM_MAX_OBSTACLES\n", SIM_MAX_OBSTACLES,
+                        md->nodes[i].name);
+                ok = false;
+                break;
+            }
             L->obstacles[L->obstacle_count] = b;
             snprintf(L->obstacle_name[L->obstacle_count], sizeof(L->obstacle_name[0]), "%s", md->nodes[i].name);
             L->obstacle_count++;
@@ -315,6 +333,7 @@ bool scene_build_layout(const FactoryScene *s, FactoryLayout *L)
     if (ok) ok = worker_rig_build_layout(&s->worker_rig, &s->models[MODEL_FACTORY], &s->models[MODEL_MACHINES], L);
     printf("[scene] layout: %d obstacles, product %.2fx%.2fx%.2f m, carton %.2fx%.2fx%.2f m\n", L->obstacle_count,
            L->product_size.x, L->product_size.y, L->product_size.z, L->box_size.x, L->box_size.y, L->box_size.z);
+    if (!agv_scene_layout(s, L)) ok = false;
     return ok;
 }
 
@@ -332,6 +351,7 @@ void scene_state_color(MachineState st, float time, float out[3])
     case MACHINE_WAITING: out[0] = 1.40f; out[1] = 0.70f; out[2] = 0.05f; break;
     case MACHINE_FAULT: out[0] = 1.60f * blink; out[1] = 0.08f * blink; out[2] = 0.06f * blink; break;
     case MACHINE_STOPPED: out[0] = 1.60f; out[1] = 0.08f; out[2] = 0.06f; break;
+    case MACHINE_MAINTENANCE: out[0] = 0.10f * blink; out[1] = 0.35f * blink; out[2] = 1.80f * blink; break;
     default: out[0] = 0.15f; out[1] = 0.45f; out[2] = 1.30f; break;
     }
 }
@@ -378,8 +398,10 @@ void scene_apply(FactoryScene *s, const Simulation *sim, float time)
     MachineState overall = sim->run == SIM_ESTOP ? MACHINE_STOPPED : sim->run == SIM_RUNNING ? MACHINE_WORKING
                                                                                            : MACHINE_IDLE;
     set_lamp(s, s->control_lamp, overall, time);
+    agv_scene_apply(s, sim, time);
     asrs_scene_apply(s, sim, time);
     welding_scene_apply(s, sim, time);
+    overhead_scene_apply(s, sim);
 
     /* Conveyors: belts scroll their UVs, rollers spin by travel / radius. */
     Model *fm = &s->models[MODEL_FACTORY];
@@ -430,6 +452,7 @@ void scene_submit_products(const FactoryScene *s, const Simulation *sim, Rendere
         scene_category_color(sim->anim.cap_category, cap);
         renderer_submit(r, pm, s->mesh_cap, sim->anim.cap_transform, cap, NULL, true);
     }
+    agv_scene_submit(s, sim, r);
 }
 
 int scene_pick_zone(const FactoryScene *s, Vec3 origin, Vec3 dir)

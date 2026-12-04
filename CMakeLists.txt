@@ -47,14 +47,19 @@ add_library(factory_core STATIC
   src/conveyor.c
   src/production.c
   src/simulation.c
+  src/videowall_layout.c
   src/energy.c
   src/heatmap.c
+  src/agv.c
+  src/oee.c
+  src/maintenance.c
   src/ssao_kernel.c
   src/workers.c
   src/tangents.c # feature 10: tangent frames for normal mapping
   src/asrs.c
   src/welding.c
   src/particles.c
+  src/overhead.c
   src/daylight.c # feature 11: day/night model and cascade fitting
 )
 target_include_directories(factory_core PUBLIC include)
@@ -67,7 +72,7 @@ endif()
 # Unit tests (CTest)
 # ---------------------------------------------------------------------------
 enable_testing()
-foreach(test_name matrix bezier collision kinematics production ssao workers tangents asrs energy welding daylight)
+foreach(test_name matrix bezier collision kinematics production ssao workers tangents asrs energy welding agv oee overhead videowall daylight)
   add_executable(test_${test_name} tests/test_${test_name}.c)
   target_link_libraries(test_${test_name} PRIVATE factory_core)
   target_compile_options(test_${test_name} PRIVATE ${FACTORY_WARNINGS})
@@ -117,12 +122,16 @@ if(FACTORY_BUILD_APP)
     src/camera.c
     src/input.c
     src/ui.c
+    src/video_wall.c
     src/model_loader.c
     src/factory_scene.c
+    src/agv_scene.c
+    src/ui_agv.c
     src/workers_scene.c
     src/ui_workers.c
     src/ui_asrs.c
     src/ui_welding.c
+    src/ui_overhead.c
   )
   target_link_libraries(factory PRIVATE factory_core factory_third_party glad glfw)
   target_compile_options(factory PRIVATE ${FACTORY_WARNINGS})

@@ -1,5 +1,61 @@
 [
  {
+  "name": "M_AgvBody",
+  "base_color": [
+   0.8600000143051147,
+   0.6200000047683716,
+   0.07999999821186066
+  ],
+  "metallic": 0.20000000298023224,
+  "roughness": 0.44999998807907104,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_AgvContactCopper",
+  "base_color": [
+   0.7200000286102295,
+   0.41999998688697815,
+   0.2199999988079071
+  ],
+  "metallic": 0.8999999761581421,
+  "roughness": 0.30000001192092896,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_AgvGuidePaint",
+  "base_color": [
+   0.10000000149011612,
+   0.36000001430511475,
+   0.7200000286102295
+  ],
+  "metallic": 0.0,
+  "roughness": 0.699999988079071,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_AndonHousing",
+  "base_color": [
+   0.05000000074505806,
+   0.054999999701976776,
+   0.05999999865889549
+  ],
+  "metallic": 0.5,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
   "name": "M_Asphalt",
   "base_color": [
    1.0,
@@ -30,6 +86,34 @@
    "belt_rubber"
   ],
   "uv_tile_m": 0.5
+ },
+ {
+  "name": "M_BoothFilterMedia",
+  "base_color": [
+   0.550000011920929,
+   0.5600000023841858,
+   0.5199999809265137
+  ],
+  "metallic": 0.0,
+  "roughness": 0.949999988079071,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_BoothPanelWhite",
+  "base_color": [
+   0.7400000095367432,
+   0.75,
+   0.7400000095367432
+  ],
+  "metallic": 0.15000000596046448,
+  "roughness": 0.5,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
  },
  {
   "name": "M_BrushedAluminium",
@@ -428,6 +512,20 @@
    "brushed_metal_normal"
   ],
   "uv_tile_m": 0.4
+ },
+ {
+  "name": "M_OverheadFrame",
+  "base_color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "metallic": 0.550000011920929,
+  "roughness": 0.44999998807907104,
+  "alpha": 1.0,
+  "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
  },
  {
   "name": "M_PackagingTape",
@@ -830,6 +928,20 @@
   "roughness": 0.550000011920929,
   "alpha": 1.0,
   "emission_strength": 0.0,
+  "textures": [],
+  "uv_tile_m": 1.0
+ },
+ {
+  "name": "M_VideoScreen",
+  "base_color": [
+   0.014999999664723873,
+   0.01600000075995922,
+   0.017999999225139618
+  ],
+  "metallic": 0.0,
+  "roughness": 0.25,
+  "alpha": 1.0,
+  "emission_strength": 1.2000000476837158,
   "textures": [],
   "uv_tile_m": 1.0
  },

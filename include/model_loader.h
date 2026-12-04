@@ -68,6 +68,7 @@ typedef struct {
     bool emissive_set;
     float emissive[3];
     float uv_offset[2];
+    unsigned emissive_texture_override; /* feature 12: GL texture drawn as the emissive map, 0 = material's own */
 } ModelNode;
 
 typedef struct {

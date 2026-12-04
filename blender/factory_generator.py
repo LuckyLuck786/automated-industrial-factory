@@ -26,8 +26,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from common import (PROJECT_ROOT, MeshBuilder, collection, generate_textures, make_empty,  # noqa: E402
                     make_object, material_records, reset_scene, rotate_mesh_x90, text_mesh)
+from andon_generator import build_andon, video_wall_screen  # noqa: E402  feature 12
 from asrs_generator import build_asrs  # noqa: E402
 from welding_generator import build_welding  # noqa: E402
+from overhead_generator import build_overhead  # noqa: E402
 from daylight_generator import build_daylight  # noqa: E402  feature 11
 from conveyor_generator import build_belt_conveyor, build_curve_conveyor, build_roller_conveyor  # noqa: E402
 from layout import (BELT_TOP, BELT_WIDTH, BUILDING_HEIGHT, BUILDING_X, BUILDING_Y, C1, C2, C3, C4,  # noqa: E402
@@ -37,6 +39,8 @@ from layout import (BELT_TOP, BELT_WIDTH, BUILDING_HEIGHT, BUILDING_X, BUILDING_
 from machine_generator import TABLE_TOP, build_machines, status_lamp  # noqa: E402
 from materials import build_materials  # noqa: E402
 from robot_generator import build_robot  # noqa: E402
+from agv_generator import build_agv  # noqa: E402
+from layout import AGV_FORKLIFT_PARK, AGV_PALLET_DECK_Z, AGV_PALLET_GAP_HALF  # noqa: E402
 from worker_generator import build_workers  # noqa: E402
 
 EXPORT_DIR = os.path.join(PROJECT_ROOT, "blender", "exports")
@@ -340,7 +344,8 @@ def build_storage(coll, M):
 
     fork = forklift_mesh(M)
     make_object("Raw_Forklift", fork, coll, location=(-23.4, 9.0, 0), rotation_z=math.radians(-80))
-    make_object("Finished_Forklift", fork, coll, location=(23.2, -5.6, 0), rotation_z=math.radians(100))
+    (fkx, fky), fk_yaw = AGV_FORKLIFT_PARK
+    make_object("Finished_Forklift", fork, coll, location=(fkx, fky, 0), rotation_z=math.radians(fk_yaw))
 
 
 # --------------------------------------------------------------------------
@@ -400,7 +405,9 @@ def build_safety(coll, M):
                [(0, 1 - (6.0 - 3.7 + 0.45) / 5.1, 1 - (6.0 - 3.7 - 0.45) / 5.1),
                 (2, (6.0 - 3.7 - 0.45) / 5.1, (6.0 - 3.7 + 0.45) / 5.1), (1, 0.42, 0.58)])
     fence_path("Fence_Pallet", coll, M, [(15.6, -5.9), (15.6, -8.9), (20.3, -8.9), (20.3, -5.9), (15.6, -5.9)],
-               [(3, (20.3 - 17.05) / 4.7, (20.3 - 16.15) / 4.7)])
+               [(1, (PALLET_CENTER[0] - AGV_PALLET_GAP_HALF - 15.6) / 4.7, (PALLET_CENTER[0] + AGV_PALLET_GAP_HALF - 15.6) / 4.7),
+                (3, (20.3 - PALLET_CENTER[0] - AGV_PALLET_GAP_HALF) / 4.7, (20.3 - PALLET_CENTER[0] + AGV_PALLET_GAP_HALF) / 4.7),
+                (3, (20.3 - 17.05) / 4.7, (20.3 - 16.15) / 4.7)])
     # Gate frames in the gaps left on the south sides of the robot cells.
     b = MeshBuilder()
     for cx in (-8.0, 4.0):
@@ -513,9 +520,8 @@ def build_control_room(coll, M):
         for c in range(3):
             yc, zc = -14.8 + c * 1.25, 1.55 + r * 0.74
             b.box((x0 + 0.06, yc, zc), (0.06, 1.22, 0.71), M["steel_dark"])
-            mat = M["screen_a"] if (r + c) % 2 == 0 else M["screen_b"]
-            b.facing_quad((x0 + 0.095, yc - 0.58, zc - 0.33), (x0 + 0.095, yc + 0.58, zc - 0.33),
-                          (x0 + 0.095, yc + 0.58, zc + 0.33), (x0 + 0.095, yc - 0.58, zc + 0.33), (1, 0, 0), mat)
+    # Feature 12: the tile screens are one separate object with 0..1 UVs (live render-to-texture).
+    video_wall_screen(coll, M, x0)
     # Electrical cabinets along the south wall.
     for i in range(5):
         cx = x0 + 1.0 + i * 0.82
@@ -629,7 +635,7 @@ def build_markers(coll):
     mark("Spot_Reject_Chute", SORTER_X, C3[0][1] + BELT_WIDTH / 2 + 0.06, BELT_TOP - 0.02)
     mark("Spot_Reject_Bin", REJECT_BIN[0], REJECT_BIN[1], 0.06)
     mark("Spot_Package", C4[0][0], PACKAGE_Y, BELT_TOP)
-    mark("Spot_Pallet", PALLET_CENTER[0], PALLET_CENTER[1], 0.15)
+    mark("Spot_Pallet", PALLET_CENTER[0], PALLET_CENTER[1], AGV_PALLET_DECK_Z)
     for name, (pos, _text) in STATION_LABELS.items():
         mark(name, *pos)
 
@@ -712,12 +718,15 @@ def main():
     build_markers(factory)
     build_asrs(factory, machines, M, collection_markers(factory))
     build_welding(factory, machines, robots, products, M, fence_run, build_robot)  # feature 04
+    build_overhead(factory, machines, M, collection_markers(factory))
+    build_andon(factory, M)  # feature 12
     build_daylight(factory, collection_markers(factory))  # feature 11: skylight markers
     build_machines(machines, M)
     build_workers(factory, machines)
     for name, (pos, yaw) in ROBOTS.items():
         build_robot(name, pos, yaw, robots, M)
     build_products(products, M)
+    build_agv(factory, machines, M)
 
     os.makedirs(EXPORT_DIR, exist_ok=True)
     manifest = {}

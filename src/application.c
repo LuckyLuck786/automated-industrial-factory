@@ -27,9 +27,11 @@
 
 #include "stb_image_write.h"
 #include "transformations.h"
+#include "ui_agv.h"
 #include "ui_workers.h"
 #include "ui_asrs.h"
 #include "ui_welding.h"
+#include "ui_overhead.h"
 
 #define TOP_BAR 46.0f
 #define STATUS_BAR 26.0f
@@ -90,6 +92,7 @@ static Color state_color(MachineState st)
     case MACHINE_WAITING: return UI_AMBER;
     case MACHINE_FAULT:
     case MACHINE_STOPPED: return UI_RED;
+    case MACHINE_MAINTENANCE: return UI_BLUE;
     default: return UI_BLUE;
     }
 }
@@ -250,6 +253,10 @@ static void zone_info_panel(Application *app, Rect r, int zone)
 {
     UI *ui = &app->ui;
     const SceneZone *z = &app->scene.zones[zone];
+    if (strcmp(z->prefix, AGV_ZONE_PREFIX) == 0) {
+        ui_agv_panel(ui, r, &app->sim.agv);
+        return;
+    }
     ui_panel(ui, r, z->name);
     float y = r.y + 34;
     if (z->station >= 0) {
@@ -383,6 +390,8 @@ void screen_production_ui(Application *app)
     }
     if (ui_welding_is_zone(sc, app->prod_zone)) ui_welding_panel(app, ui_rect_make(ui->width - 332, TOP_BAR + 12, 320, 250));
     else if (ui_asrs_is_zone(sc, app->prod_zone)) ui_asrs_panel(app, ui_rect_make(ui->width - 332, TOP_BAR + 12, 320, 250));
+    else if (ui_overhead_is_zone(sc, app->prod_zone))
+        ui_overhead_panel(app, ui_rect_make(ui->width - 332, TOP_BAR + 12, 320, 250));
     else if (app->prod_zone >= 0) zone_info_panel(app, ui_rect_make(ui->width - 332, TOP_BAR + 12, 320, 250), app->prod_zone);
 
     /* Product tracking table */
@@ -589,6 +598,7 @@ static void draw_debug(Application *app)
     Renderer *r = &app->renderer;
     const FactoryLayout *L = &app->sim.layout;
     for (int i = 0; i < L->obstacle_count; ++i) renderer_aabb(r, L->obstacles[i], vec4(0.6f, 0.6f, 0.65f, 0.6f), false);
+    agv_scene_debug(&app->sim, r);
     for (int k = 0; k < ROBOT_COUNT; ++k) {
         const Robot *rb = &app->sim.robots[k];
         for (int l = 0; l < ROBOT_LINK_COUNT; ++l)
@@ -655,7 +665,11 @@ static void update_capture(Application *app, float dt)
         {SCREEN_PRODUCTION, -3, 0, "11_production_asrs"},
         {SCREEN_DASHBOARD, -4, 0, "12_dashboard_energy"}, /* feature 7: energy page, heat map on */
         {SCREEN_PRODUCTION, -5, 0, "13_production_welding"},
-        {SCREEN_CINEMATIC, -7, 0, "14_cinematic_sunset"}, /* feature 11: 18:30 */
+        {SCREEN_DASHBOARD, -9, 0, "14_dashboard_oee"}, /* feature 6: OEE and maintenance page */
+        {SCREEN_PRODUCTION, -10, 0, "15_production_finishing"}, /* feature 5 */
+        {SCREEN_PRODUCTION, -8, VW_TARGET_WALL, "16_control_room_video_wall"}, /* feature 12 */
+        {SCREEN_PRODUCTION, -8, VW_TARGET_ANDON, "17_andon_board"},
+        {SCREEN_CINEMATIC, -7, 0, "18_cinematic_sunset"}, /* feature 11: 18:30 */
     };
     const int count = (int)(sizeof(plan) / sizeof(plan[0]));
     AutoCapture *c = &app->capture;
@@ -667,6 +681,7 @@ static void update_capture(Application *app, float dt)
             app->prod_zone = ui_welding_zone(&app->scene);
             if (app->prod_zone >= 0) camera_set_orbit(&app->camera, app->scene.zones[app->prod_zone].view);
         }
+        if (plan[c->index].zone_station == -10) app->prod_zone = ui_overhead_zone(&app->scene);
         app->algo_page = plan[c->index].algo;
         /* feature 11: -7 captures at sunset, every other view at the default time */
         app->daylight.hours = plan[c->index].zone_station == -7 ? SHAFTS_CAPTURE_SUNSET_HOURS : DAYLIGHT_DEFAULT_HOURS;
@@ -674,7 +689,13 @@ static void update_capture(Application *app, float dt)
         if (plan[c->index].screen == SCREEN_CINEMATIC) { app->shot = 2; app->shot_time = 3.0f; }
         if (plan[c->index].screen == SCREEN_OVERVIEW) app->selected_zone = scene_zone_for_station(&app->scene, STATION_CNC);
         if (plan[c->index].zone_station == -2) screen_robot_lab_demo_move(app);
+        app->dash_page = plan[c->index].zone_station == -9 ? DASH_OEE : DASH_LINE;
         if (plan[c->index].zone_station == -4) { app->dash_page = DASH_ENERGY; app->show_heatmap = true; }
+        if (plan[c->index].zone_station == -8) { /* feature 12: close camera on a live screen */
+            app->prod_zone = -1;
+            if (app->sim.run == SIM_PAUSED) sim_command(&app->sim, SIM_CMD_RESUME); /* robot-lab capture paused it */
+            video_wall_camera(&app->scene, (VwTarget)plan[c->index].algo, &app->camera);
+        }
         if (plan[c->index].zone_station == -7) { app->shot = 0; app->shot_time = 4.0f; app->show_heatmap = false; } /* feature 11 */
     }
     c->timer += dt;
@@ -758,6 +779,7 @@ static void frame(Application *app, float dt)
     if (app->screen == SCREEN_ALGORITHMS) screen_algorithms_overlay(app);
     renderer_draw_shadows(r, scene_model_list(&app->scene), MODEL_COUNT - 1);
     renderer_draw_ssao(r, scene_model_list(&app->scene), MODEL_COUNT - 1); /* SSAO (feature 09) */
+    video_wall_update(&app->video_wall, &app->sim, app->wall_time); /* feature 12: render-to-texture screens */
     heatmap_render_update(&app->heatmap_gl, &app->sim.heatmap, app->wall_time); /* feature 7 */
     r->heatmap_overlay = app->show_heatmap ? &app->heatmap_gl : NULL;
     renderer_draw(r, scene_model_list(&app->scene), MODEL_COUNT - 1); /* feature 10: off-screen HDR + post */
@@ -845,6 +867,14 @@ static int selftest(Application *app, float seconds)
     printf("[selftest] AS/RS: %d cycles (%d dual), avg %.1f s, stock %d, requests %d, bins out %d\n", s->asrs.cycles,
            s->asrs.cycles_by_type[ASRS_CYCLE_DUAL], asrs_average_cycle_time(&s->asrs), asrs_stock(&s->asrs),
            s->asrs.requests, s->asrs.taken + s->asrs.expired);
+    printf("[selftest] AGV: pallets delivered %d, raw bins %d (AS/RS taken %d, expired %d), %.0f m driven, battery "
+           "%.0f/%.0f/%.0f %%\n", s->agv.pallets_delivered, s->agv.raw_delivered, s->asrs.taken, s->asrs.expired,
+           s->agv.distance_total, s->agv.agv[0].battery * 100.0f, s->agv.agv[1].battery * 100.0f,
+           s->agv.agv[2].battery * 100.0f);
+    const Overhead *oh = &s->overhead; /* feature 5 */
+    printf("[selftest] Overhead: fed %d, loaded %d, coated %d, unloaded %d, shipped %d, in system %d, carriers loaded "
+           "%d of %d\n", oh->counters.fed, oh->counters.loaded, oh->counters.coated, oh->counters.unloaded,
+           oh->counters.shipped, overhead_frames_in_system(oh), overhead_loaded_count(oh), oh->carrier_count);
     for (int r = 0; r < ROBOT_COUNT; ++r)
         printf("[selftest] Robot0%d: %d cycles, collision ticks %d, IK alarm ticks %d\n", r + 1, s->robots[r].cycles,
                collisions[r], ik[r]);
@@ -858,7 +888,20 @@ static int selftest(Application *app, float seconds)
                     wc->max_weld_error < WELD_IK_TOLERANCE &&
                     wc->frames_started == welding_frames_in_cell(wc) + wc->frames_taken + wc->frames_cleared);
     bool pass = weld_ok && c->completed > 0 && collisions[0] == 0 && collisions[1] == 0 && ik[0] == 0 && ik[1] == 0 &&
-                c->spawned == c->completed + c->rejected + sim_products_in_process(s);
+                c->spawned == c->completed + c->rejected + sim_products_in_process(s) &&
+                oh->counters.fed == overhead_frames_in_system(oh) + oh->counters.shipped;
+    {
+        const Maintenance *mt = &s->twin.maint;
+        int services = 0, breakdowns = 0;
+        for (int a = 0; a < ASSET_COUNT; ++a) {
+            services += mt->asset[a].services;
+            breakdowns += mt->asset[a].breakdowns;
+        }
+        OeeFigures lo = oee_line(s, false);
+        printf("[selftest] OEE line %.1f%% (A %.1f%% P %.1f%% Q %.1f%%), work orders %d, services %d, breakdowns %d\n",
+               100.0f * lo.oee, 100.0f * lo.availability, 100.0f * lo.performance, 100.0f * lo.quality,
+               mt->order_count, services, breakdowns);
+    }
     printf("[selftest] %s\n", pass ? "PASS" : "FAIL");
     return pass ? 0 : 1;
 }
@@ -1010,6 +1053,8 @@ int app_run(const AppOptions *opt)
                            app.renderer.lighting.lamp_color))
         goto done;
     if (!heatmap_render_init(&app.heatmap_gl, app.root)) goto done;
+    if (!video_wall_init(&app.video_wall, app.root)) goto done; /* feature 12 */
+    video_wall_bind(&app.video_wall, &app.scene);
     SimSettings settings = sim_default_settings();
     sim_init(&app.sim, &app.layout, &settings);
     if (!opt->selftest_seconds && !ui_welding_init(&app)) goto done; /* feature 04 */
@@ -1086,6 +1131,7 @@ done:
     free(video_frame);
     ui_welding_shutdown(&app); /* feature 04 */
     scene_free(&app.scene);
+    video_wall_shutdown(&app.video_wall); /* feature 12 */
     ui_shutdown(&app.ui);
     heatmap_render_shutdown(&app.heatmap_gl);
     renderer_shutdown(&app.renderer);

@@ -410,6 +410,15 @@ static void bind_material(Renderer *r, const Model *m, const Material *mt, const
     else glEnable(GL_CULL_FACE);
 }
 
+/* Feature 12: per-node emissive map (live video wall and andon screens) in place of the
+ * material's own; the material's emissive factor still sets the brightness. */
+static void bind_emissive_override(Renderer *r, unsigned tex)
+{
+    glUniform1i(r->u[r->variant].has_emissive_tex, 1);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, tex);
+}
+
 static void draw_elements(Renderer *r, unsigned vao, int count)
 {
     glBindVertexArray(vao);
@@ -692,6 +701,7 @@ static void color_pass(Renderer *r, Model *const *models, int count, DrawClass c
                     matrices_set = true;
                 }
                 bind_material(r, m, mt, n->tint, n->emissive_set ? n->emissive : NULL, n->uv_offset);
+                if (n->emissive_texture_override) bind_emissive_override(r, n->emissive_texture_override); /* feature 12 */
                 draw_elements(r, pr->vao, pr->index_count);
             }
         }

@@ -79,6 +79,11 @@ def build_materials(tex):
                                emission_strength=5.0)
     M["ring_light"] = material("M_RingLight", (0.9, 0.95, 1.0), 0.0, 0.3, emission=(0.85, 0.92, 1.0),
                                emission_strength=4.0)
+
+    # AGV fleet (feature 01)
+    M["agv_body"] = material("M_AgvBody", (0.86, 0.62, 0.08), 0.2, 0.45)
+    M["agv_guide"] = material("M_AgvGuidePaint", (0.10, 0.36, 0.72), 0.0, 0.7)
+    M["agv_contact"] = material("M_AgvContactCopper", (0.72, 0.42, 0.22), 0.9, 0.3)
     # AS/RS (feature 3)
     M["tote_blue"] = material("M_ToteBlue", (0.08, 0.26, 0.52), 0.0, 0.55)
     # Welding cell (feature 04)
@@ -89,4 +94,13 @@ def build_materials(tex):
     M["weld_blue"] = material("M_WelderBlue", (0.08, 0.24, 0.52), 0.3, 0.45)
     M["weld_led_green"] = material("M_LightCurtainLED", (0.05, 0.5, 0.1), 0.0, 0.3, emission=(0.1, 1.0, 0.2),
                                    emission_strength=3.0)
+    # Overhead conveyor and finishing booth (feature 5). Frame colour is a runtime tint.
+    M["frame_steel"] = material("M_OverheadFrame", (1.0, 1.0, 1.0), 0.55, 0.45)
+    M["filter_media"] = material("M_BoothFilterMedia", (0.55, 0.56, 0.52), 0.0, 0.95)
+    M["booth_panel"] = material("M_BoothPanelWhite", (0.74, 0.75, 0.74), 0.15, 0.5)
+    # Video wall and andon board (feature 12): the emissive map is the live render-to-texture
+    # target bound per node at run time; the white emission is only the strength.
+    M["video_screen"] = material("M_VideoScreen", (0.015, 0.016, 0.018), 0.0, 0.25, emission=(1.0, 1.0, 1.0),
+                                 emission_strength=1.2)
+    M["andon_housing"] = material("M_AndonHousing", (0.05, 0.055, 0.06), 0.5, 0.5)
     return M
