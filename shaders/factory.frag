@@ -7,6 +7,8 @@ in vec3 v_normal;
 in vec2 v_uv;
 in vec4 v_light_clip;
 in vec4 v_tangent; // feature 10
+in vec4 v_csm_clip;    // feature 11: cascade 0
+in float v_view_depth;
 out vec4 frag_color;
 
 #define MAX_POINT_LIGHTS 8
@@ -39,6 +41,13 @@ uniform float u_point_range[MAX_POINT_LIGHTS];
 uniform sampler2DShadow u_shadow_map;
 uniform int u_shadows;
 uniform float u_shadow_texel;
+// feature 11: cascade 0 (near the camera, re-rendered each frame); u_shadow_map is cascade 1
+uniform sampler2DShadow u_csm_map;
+uniform int u_csm_on;
+uniform float u_csm_split;     // view depth where cascade 1 takes over
+uniform float u_csm_band;      // blend band before the split
+uniform float u_csm_texel;
+const int DEBUG_CASCADES = 11;
 uniform vec3 u_fog_color;
 uniform float u_fog_density;
 
@@ -65,17 +74,39 @@ float ambient_occlusion()
 
 // 3x3 percentage-closer filtering. The comparison sampler returns the
 // fraction of the 4 nearest shadow-map texels that are closer to the light.
-float shadow_factor(vec3 n, vec3 l)
+float pcf(sampler2DShadow map, vec3 p, float texel, float bias)
 {
-    if (u_shadows == 0) return 1.0;
-    vec3 p = v_light_clip.xyz / v_light_clip.w * 0.5 + 0.5;
-    if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0) return 1.0;
-    float bias = max(0.0012 * (1.0 - dot(n, l)), 0.0003);
     float sum = 0.0;
     for (int x = -1; x <= 1; ++x)
         for (int y = -1; y <= 1; ++y)
-            sum += texture(u_shadow_map, vec3(p.xy + vec2(x, y) * u_shadow_texel, p.z - bias));
+            sum += texture(map, vec3(p.xy + vec2(x, y) * texel, p.z - bias));
     return sum / 9.0;
+}
+
+bool inside_map(vec3 p) { return p.x >= 0.0 && p.x <= 1.0 && p.y >= 0.0 && p.y <= 1.0 && p.z <= 1.0; }
+
+// feature 11: weight of cascade 0 (1 near the camera, 0 past the split, linear
+// in the blend band); 0 when the point is outside cascade 0's map.
+float cascade0_weight()
+{
+    if (u_csm_on == 0) return 0.0;
+    vec3 p = v_csm_clip.xyz / v_csm_clip.w * 0.5 + 0.5;
+    if (!inside_map(p)) return 0.0;
+    return clamp((u_csm_split - v_view_depth) / u_csm_band, 0.0, 1.0);
+}
+
+float shadow_factor(vec3 n, vec3 l)
+{
+    if (u_shadows == 0) return 1.0;
+    float bias = max(0.0012 * (1.0 - dot(n, l)), 0.0003);
+    float w0 = cascade0_weight();
+    float s0 = 1.0, s1 = 1.0;
+    if (w0 > 0.0) s0 = pcf(u_csm_map, v_csm_clip.xyz / v_csm_clip.w * 0.5 + 0.5, u_csm_texel, bias);
+    if (w0 < 1.0) {
+        vec3 p = v_light_clip.xyz / v_light_clip.w * 0.5 + 0.5;
+        if (inside_map(p)) s1 = pcf(u_shadow_map, p, u_shadow_texel, bias);
+    }
+    return mix(s1, s0, w0);
 }
 
 void main()
@@ -168,6 +199,13 @@ void main()
 
     float fog = 1.0 - exp(-u_fog_density * length(u_camera_pos - v_world));
     color = mix(color, u_fog_color, clamp(fog, 0.0, 1.0) * 0.6);
+
+    // feature 11: cascade debug view, cascade 0 red, blend band yellow, cascade 1 blue
+    if (u_debug_view == DEBUG_CASCADES) {
+        float w0 = cascade0_weight();
+        vec3 tint = w0 >= 1.0 ? vec3(1.0, 0.35, 0.3) : (w0 > 0.0 ? vec3(1.0, 0.9, 0.3) : vec3(0.35, 0.55, 1.0));
+        color = color * tint + tint * 0.08;
+    }
 
     frag_color = vec4(color, base.a); // linear HDR (feature 10)
 }

@@ -5,6 +5,7 @@
 #include "heatmap_render.h" /* feature 7 */
 
 #include <glad/gl.h>
+#include <math.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,6 +13,12 @@
 
 #define SHADOW_MAP_SIZE 4096
 #define TEX_UNIT_NORMAL 5 /* feature 10: normal maps (units 0-2: base, emissive, shadow) */
+/* feature 11: cascaded shadow maps */
+#define CSM_TEXTURE_UNIT 6
+#define CSM_SIZE 2048
+#define CSM_SPLIT_DISTANCE 8.0f /* view depth (m) covered by cascade 0, see docs/features/11 */
+#define CSM_BLEND_BAND 1.5f     /* cascade 0 fades into cascade 1 over this depth (m) */
+#define CSM_EDGE_TEXELS 2.0f    /* radius margin: snapping moves the cascade up to one texel */
 
 static char *read_text_file(const char *path)
 {
@@ -127,6 +134,8 @@ static void cache_uniforms(Renderer *r, FactoryVariant variant)
     LOC(debug_view, "u_debug_view"); LOC(znear, "u_near"); LOC(zfar, "u_far");
     LOC(ao_tex, "u_ao_tex"); LOC(ssao, "u_ssao"); LOC(ao_viewport, "u_ao_viewport"); /* SSAO (feature 09) */
     LOC(has_normal_tex, "u_has_normal_tex"); LOC(normal_tex, "u_normal_tex"); LOC(normal_scale, "u_normal_scale");
+    LOC(csm_map, "u_csm_map"); LOC(csm_on, "u_csm_on"); LOC(csm_vp, "u_csm_view_projection"); /* feature 11 */
+    LOC(csm_split, "u_csm_split"); LOC(csm_band, "u_csm_band"); LOC(csm_texel, "u_csm_texel");
 #undef LOC
 }
 
@@ -188,6 +197,9 @@ bool renderer_init(Renderer *r, const char *root)
     if (!create_shadow_target(r->shadow_size, &r->shadow_tex, &r->shadow_fbo) ||
         !create_shadow_target(r->shadow_size, &r->shadow_static_tex, &r->shadow_static_fbo))
         return false;
+    r->csm_size = CSM_SIZE; /* feature 11: cascade 0, re-rendered every frame */
+    if (!create_shadow_target(r->csm_size, &r->csm_tex, &r->csm_fbo) || !shafts_init(&r->shafts, root))
+        return false;
 
     glGenVertexArrays(1, &r->empty_vao);
     glGenVertexArrays(1, &r->line_vao);
@@ -215,6 +227,7 @@ bool renderer_init(Renderer *r, const char *root)
     r->settings.shadows = r->settings.ambient = r->settings.diffuse = r->settings.specular = true;
     r->settings.show_roof = true;
     r->settings.normal_maps = r->settings.bloom = r->settings.reflections = true; /* feature 10 */
+    r->settings.light_shafts = true; /* feature 11 */
     return true;
 }
 
@@ -233,6 +246,9 @@ void renderer_shutdown(Renderer *r)
     glDeleteTextures(1, &r->shadow_tex);
     glDeleteFramebuffers(1, &r->shadow_static_fbo);
     glDeleteTextures(1, &r->shadow_static_tex);
+    glDeleteFramebuffers(1, &r->csm_fbo); /* feature 11 */
+    glDeleteTextures(1, &r->csm_tex);
+    shafts_shutdown(&r->shafts);
     glDeleteVertexArrays(1, &r->empty_vao);
     glDeleteVertexArrays(1, &r->line_vao);
     glDeleteBuffers(1, &r->line_vbo);
@@ -263,6 +279,19 @@ void renderer_begin(Renderer *r, const Camera *cam, int vx, int vy, int vw, int 
     r->triangles = 0;
     lighting_select_point_lights(&r->lighting, r->light_focus);
     r->light_vp = lighting_light_view_projection(&r->lighting);
+
+    /* feature 11: cascade 0 encloses the view-frustum slice [near, split] in a sphere
+     * (fixed size while the camera turns) and is snapped to whole texels. */
+    r->csm_on = false;
+    if (!cam->orthographic) {
+        float depth, radius;
+        daylight_slice_sphere(cam->znear, CSM_SPLIT_DISTANCE, tanf(cam->fov_y * 0.5f), cam->aspect, &depth, &radius);
+        radius *= 1.0f + 2.0f * CSM_EDGE_TEXELS / (float)r->csm_size;
+        Vec3 forward = vec3(-cam->view.m[2], -cam->view.m[6], -cam->view.m[10]); /* -row 2 of the view matrix */
+        Vec3 center = vec3_add(cam->eye, vec3_scale(forward, depth));
+        r->csm_vp = daylight_cascade_matrix(r->lighting.sun_dir, r->lighting.shadow_bounds, center, radius, r->csm_size);
+        r->csm_on = true;
+    }
 }
 
 void renderer_submit(Renderer *r, const Model *m, int mesh, Mat4 world, const float tint[4], const float *emissive,
@@ -401,6 +430,78 @@ static int begin_shadow_target(Renderer *r, unsigned fbo)
     return glGetUniformLocation(r->prog_shadow, "u_model");
 }
 
+/* ---- feature 11: cascaded shadow maps ------------------------------------
+ * The roof is flagged noshadow (the sun is the skylight key light), but its
+ * trusses and purlins are added to the sun shadow maps so they striate the
+ * light and cut the light shafts. Material names are stable (materials.py). */
+static bool roof_structure(const Material *mt)
+{
+    return strcmp(mt->name, "M_StructuralSteelBlue") == 0 || strcmp(mt->name, "M_SteelPaintedGrey") == 0;
+}
+
+static bool casts_sun_shadow(bool cast_shadow, bool roof, const Material *mt)
+{
+    return mt->alpha_mode == ALPHA_OPAQUE && (cast_shadow || (roof && roof_structure(mt)));
+}
+
+/* World AABB against the cascade's light-space x/y square (depth: the whole scene). */
+static bool in_cascade(Mat4 vp, AABB b)
+{
+    float lo[2] = {1e30f, 1e30f}, hi[2] = {-1e30f, -1e30f};
+    for (int i = 0; i < 8; ++i) {
+        Vec3 p = mat4_transform_point(vp, vec3((i & 1) ? b.max.x : b.min.x, (i & 2) ? b.max.y : b.min.y,
+                                               (i & 4) ? b.max.z : b.min.z));
+        lo[0] = fminf(lo[0], p.x); hi[0] = fmaxf(hi[0], p.x);
+        lo[1] = fminf(lo[1], p.y); hi[1] = fmaxf(hi[1], p.y);
+    }
+    return hi[0] >= -1.0f && lo[0] <= 1.0f && hi[1] >= -1.0f && lo[1] <= 1.0f;
+}
+
+static void draw_mesh_casters(Renderer *r, const Model *m, int mesh_index, bool cast_shadow, bool roof)
+{
+    const Mesh *mesh = &m->meshes[mesh_index];
+    for (int p = 0; p < mesh->primitive_count; ++p) {
+        const Primitive *pr = &m->prims[mesh->first_primitive + p];
+        if (casts_sun_shadow(cast_shadow, roof, material_of(m, pr->material))) draw_elements(r, pr->vao, pr->index_count);
+    }
+}
+
+/* Cascade 0: every caster whose AABB meets the cascade square, drawn per node
+ * (the static batches span the whole hall and cannot be culled). */
+static void cascade0_pass(Renderer *r, Model *const *models, int count)
+{
+    glBindFramebuffer(GL_FRAMEBUFFER, r->csm_fbo);
+    glViewport(0, 0, r->csm_size, r->csm_size);
+    glEnable(GL_DEPTH_TEST);
+    glDepthMask(GL_TRUE);
+    glDisable(GL_CULL_FACE);
+    glEnable(GL_POLYGON_OFFSET_FILL);
+    glPolygonOffset(2.0f, 4.0f);
+    glClear(GL_DEPTH_BUFFER_BIT);
+    glUseProgram(r->prog_shadow);
+    set_mat4(glGetUniformLocation(r->prog_shadow, "u_light_view_projection"), r->csm_vp);
+    int loc_model = glGetUniformLocation(r->prog_shadow, "u_model");
+    for (int mi = 0; mi < count; ++mi) {
+        const Model *m = models[mi];
+        for (int i = 0; i < m->node_count; ++i) {
+            const ModelNode *n = &m->nodes[i];
+            if (n->mesh < 0 || !n->visible || (!n->cast_shadow && !n->roof)) continue;
+            if (!in_cascade(r->csm_vp, model_node_bounds(m, i))) continue;
+            set_mat4(loc_model, n->world);
+            draw_mesh_casters(r, m, n->mesh, n->cast_shadow, n->roof);
+        }
+    }
+    for (int i = 0; i < r->instance_count; ++i) {
+        const MeshInstance *in = &r->instances[i];
+        if (!in->cast_shadow) continue;
+        if (!in_cascade(r->csm_vp, aabb_transform(in->model->meshes[in->mesh].bounds, in->world))) continue;
+        set_mat4(loc_model, in->world);
+        draw_mesh_casters(r, in->model, in->mesh, true, false);
+    }
+    glDisable(GL_POLYGON_OFFSET_FILL);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+
 /* Shadow pass: depth only, every opaque caster. Static batches never move and
  * the light is fixed, so they are drawn once into a cache; each frame copies
  * the cache and adds the moving casters on top. */
@@ -415,7 +516,7 @@ static void shadow_pass(Renderer *r, Model *const *models, int count)
             const Model *m = models[mi];
             for (int b = 0; b < m->batch_count; ++b) {
                 const Batch *bt = &m->batches[b];
-                if (!bt->cast_shadow || material_of(m, bt->material)->alpha_mode != ALPHA_OPAQUE) continue;
+                if (!casts_sun_shadow(bt->cast_shadow, bt->roof, material_of(m, bt->material))) continue; /* feature 11 */
                 draw_elements(r, bt->vao, bt->index_count);
             }
         }
@@ -483,7 +584,16 @@ static void use_factory_program(Renderer *r, FactoryVariant variant)
     glUniform1i(u->normal_tex, TEX_UNIT_NORMAL); /* feature 10 */
     glActiveTexture(GL_TEXTURE2);
     glBindTexture(GL_TEXTURE_2D, r->shadow_tex);
-    glUniform1i(u->shadows, s->shadows);
+    glUniform1i(u->shadows, s->shadows && r->shafts.day.sun_up); /* feature 11: sun below the horizon */
+    /* feature 11: cascade 0 */
+    glUniform1i(u->csm_map, CSM_TEXTURE_UNIT);
+    glActiveTexture(GL_TEXTURE0 + CSM_TEXTURE_UNIT);
+    glBindTexture(GL_TEXTURE_2D, r->csm_tex);
+    glUniform1i(u->csm_on, r->csm_on);
+    set_mat4(u->csm_vp, r->csm_vp);
+    glUniform1f(u->csm_split, CSM_SPLIT_DISTANCE);
+    glUniform1f(u->csm_band, CSM_BLEND_BAND);
+    glUniform1f(u->csm_texel, 1.0f / (float)r->csm_size);
     glUniform1f(u->shadow_texel, 1.0f / (float)r->shadow_size);
     glUniform1i(u->enable_ambient, s->ambient);
     glUniform1i(u->enable_diffuse, s->diffuse);
@@ -627,7 +737,11 @@ void renderer_pass_times_ms(Renderer *r, double ms[RENDER_PASS_COUNT])
 void renderer_draw_shadows(Renderer *r, Model *const *models, int count)
 {
     renderer_pass_begin(r, RENDER_PASS_SHADOW);
-    if (r->settings.shadows) shadow_pass(r, models, count);
+    /* feature 11: no sun shadows at night; cascade 0 after the whole-hall cascade 1 */
+    bool sun = r->settings.shadows && r->shafts.day.sun_up;
+    if (sun) shadow_pass(r, models, count);
+    r->csm_on = r->csm_on && sun;
+    if (r->csm_on) cascade0_pass(r, models, count);
     renderer_pass_end(r);
 }
 
@@ -662,6 +776,15 @@ void renderer_draw(Renderer *r, Model *const *models, int count)
     glDisable(GL_CULL_FACE);
     glUseProgram(r->prog_sky);
     set_mat4(glGetUniformLocation(r->prog_sky, "u_inverse_view_projection"), r->inverse_view_projection);
+    { /* feature 11: day/night sky */
+        const DaylightState *d = &r->shafts.day;
+        Vec3 to_sun = vec3_scale(d->sun_dir, -1.0f);
+        glUniform3f(glGetUniformLocation(r->prog_sky, "u_zenith"), d->sky_zenith.x, d->sky_zenith.y, d->sky_zenith.z);
+        glUniform3f(glGetUniformLocation(r->prog_sky, "u_horizon"), d->sky_horizon.x, d->sky_horizon.y, d->sky_horizon.z);
+        glUniform3f(glGetUniformLocation(r->prog_sky, "u_ground"), d->fog_color.x, d->fog_color.y, d->fog_color.z);
+        glUniform3f(glGetUniformLocation(r->prog_sky, "u_to_sun"), to_sun.x, to_sun.y, to_sun.z);
+        glUniform1f(glGetUniformLocation(r->prog_sky, "u_night"), d->night);
+    }
     glBindVertexArray(r->empty_vao);
     glDrawArrays(GL_TRIANGLES, 0, 3);
 
@@ -685,6 +808,7 @@ void renderer_draw(Renderer *r, Model *const *models, int count)
     glDisable(GL_CULL_FACE);
     glUniform1i(r->u[r->variant].ssao, 0); /* SSAO (feature 09): AO texture holds the surface behind glass */
     color_pass(r, models, count, DRAW_BLEND); /* alpha-test variant, cutoff 0 unless MASK */
+    if (r->settings.light_shafts && !r->settings.wireframe) shafts_draw(&r->shafts, r); /* feature 11 */
     if (r->settings.wireframe) glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     draw_beams(r);
     if (r->effect_fn) r->effect_fn(r->effect_ctx, r); /* feature 04: welding sparks (additive, linear HDR) */
@@ -696,7 +820,7 @@ void renderer_draw(Renderer *r, Model *const *models, int count)
     glDisable(GL_BLEND);
     glBindVertexArray(0);
     /* feature 10: resolve, floor reflections and bloom, all before the window clear */
-    PostFrame pf = {r->settings.debug_view == 0, r->settings.bloom, r->settings.reflections, r->view, r->projection};
+    PostFrame pf = {r->settings.debug_view == 0 || r->settings.debug_view == RENDER_DEBUG_CASCADES /* feature 11 */, r->settings.bloom, r->settings.reflections, r->view, r->projection};
     post_end_scene(&r->post, &pf);
     renderer_pass_end(r);
 }
@@ -708,7 +832,7 @@ void renderer_composite(Renderer *r)
     glViewport(r->vp_x, r->vp_y, r->vp_w, r->vp_h);
     glEnable(GL_SCISSOR_TEST);
     glScissor(r->vp_x, r->vp_y, r->vp_w, r->vp_h);
-    PostFrame pf = {r->settings.debug_view == 0, r->settings.bloom, r->settings.reflections, r->view, r->projection};
+    PostFrame pf = {r->settings.debug_view == 0 || r->settings.debug_view == RENDER_DEBUG_CASCADES /* feature 11 */, r->settings.bloom, r->settings.reflections, r->view, r->projection};
     post_composite(&r->post, &pf);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);

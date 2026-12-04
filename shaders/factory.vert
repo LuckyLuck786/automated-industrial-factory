@@ -18,6 +18,10 @@ out vec3 v_normal;
 out vec2 v_uv;
 out vec4 v_light_clip;
 out vec4 v_tangent; // feature 10
+// feature 11: cascade 0 shadow-map position and view depth for the cascade choice
+uniform mat4 u_csm_view_projection;
+out vec4 v_csm_clip;
+out float v_view_depth;
 
 void main()
 {
@@ -30,5 +34,7 @@ void main()
     mat3 m3 = mat3(u_model);
     v_tangent = vec4(m3 * a_tangent.xyz, a_tangent.w * (determinant(m3) < 0.0 ? -1.0 : 1.0));
     v_light_clip = u_light_view_projection * world;
+    v_csm_clip = u_csm_view_projection * world; // feature 11
+    v_view_depth = -(u_view * world).z;
     gl_Position = u_projection * u_view * world;
 }

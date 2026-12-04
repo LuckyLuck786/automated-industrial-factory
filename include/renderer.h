@@ -26,10 +26,12 @@
 #include "model_loader.h"
 #include "ssao.h"
 #include "post.h" /* feature 10 */
+#include "shafts.h" /* feature 11 */
 
 #define RENDER_MAX_INSTANCES 512
 #define RENDER_MAX_BEAMS 4
 #define RENDER_ROOF_CUTAWAY_HEIGHT 9.0f /* hide the roof when the eye is above this */
+#define RENDER_DEBUG_CASCADES 11 /* feature 11: debug_view value that colours the shadow cascades */
 
 typedef struct {
     bool shadows, ambient, diffuse, specular;
@@ -38,6 +40,7 @@ typedef struct {
     bool wireframe;
     bool ssao; /* SSAO (feature 09): darken ambient light by screen-space occlusion */
     bool normal_maps, bloom, reflections; /* feature 10: post-processing toggles */
+    bool light_shafts; /* feature 11: volumetric sun shafts through the skylights */
 } RenderSettings;
 
 typedef struct {
@@ -85,6 +88,7 @@ typedef struct {
     int enable_ambient, enable_diffuse, enable_specular, debug_view, znear, zfar;
     int ao_tex, ssao, ao_viewport; /* SSAO (feature 09) */
     int has_normal_tex, normal_tex, normal_scale; /* feature 10 */
+    int csm_map, csm_on, csm_vp, csm_split, csm_band, csm_texel; /* feature 11: cascade 0 */
 } FactoryUniforms;
 
 typedef struct Renderer {
@@ -124,6 +128,13 @@ typedef struct Renderer {
     /* feature 04: extra additive effect (welding sparks) drawn in the HDR blend pass */
     void (*effect_fn)(void *ctx, const struct Renderer *r);
     void *effect_ctx;
+    /* feature 11: cascaded shadow maps. Cascade 1 is the whole-hall map above
+     * (shadow_tex, static cache); cascade 0 covers the camera's near frustum slice. */
+    unsigned csm_fbo, csm_tex;
+    int csm_size;
+    Mat4 csm_vp;
+    bool csm_on;        /* cascade 0 rendered this frame */
+    Shafts shafts;      /* feature 11: day/night state and light shafts */
 } Renderer;
 
 bool renderer_init(Renderer *r, const char *root_dir);
