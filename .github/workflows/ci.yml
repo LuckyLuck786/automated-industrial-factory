@@ -15,7 +15,7 @@ jobs:
     name: Linux (GCC, Mesa llvmpipe)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install build and X11 dependencies
         run: |
           sudo apt-get update
@@ -39,7 +39,7 @@ jobs:
     name: Windows (MSVC x64)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Configure
         run: cmake -S . -B build -A x64
       - name: Build
@@ -49,9 +49,9 @@ jobs:
 
   macos:
     name: macOS (AppleClang arm64)
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
@@ -63,7 +63,7 @@ jobs:
     name: Core only (no GLFW, no GPU)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DFACTORY_BUILD_APP=OFF
       - name: Build
