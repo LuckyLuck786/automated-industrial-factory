@@ -36,6 +36,18 @@ struct Simulation;
 #define CAP_PURGE_TIME 6.0f                 /* s: cap feeder purge and colour switch */
 #define BATCH_MAX_ORDERS 4                  /* batching never chains more same-variant orders than this */
 
+/* Demand model of the order generator (about 80 % of the line's good-part capacity) */
+#define ORDER_INITIAL_BACKLOG 6  /* orders booked at t = 0 */
+#define ORDER_GAP_MIN 100.0      /* s between arrivals, uniform */
+#define ORDER_GAP_MAX 190.0
+#define ORDER_QTY_MIN 2
+#define ORDER_QTY_MAX 5
+#define ORDER_CUSTOMERS 12
+#define ORDER_PRIORITIES 3       /* 1 = urgent (tighter due date) .. 3 = normal */
+#define ORDER_DUE_BASE 420.0     /* s: about one line lead time plus allowance */
+#define ORDER_DUE_PER_PART 45.0  /* s per ordered part */
+#define ORDER_DUE_JITTER 240.0   /* s of random extra slack */
+
 typedef enum { CAP_BLUE, CAP_ORANGE, CAP_GREEN, CAP_RED } CapColour;
 
 typedef struct {

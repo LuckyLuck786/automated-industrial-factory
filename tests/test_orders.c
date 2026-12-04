@@ -242,15 +242,16 @@ static void test_generator(void)
         const Order *ord = &a.book[i];
         if (!ord->used) continue;
         n++;
-        CHECK(ord->quantity >= 2 && ord->quantity <= 5);
-        CHECK(ord->customer >= 1 && ord->customer <= 12);
-        CHECK(ord->priority >= 1 && ord->priority <= 3);
+        CHECK(ord->quantity >= ORDER_QTY_MIN && ord->quantity <= ORDER_QTY_MAX);
+        CHECK(ord->customer >= 1 && ord->customer <= ORDER_CUSTOMERS);
+        CHECK(ord->priority >= 1 && ord->priority <= ORDER_PRIORITIES);
         CHECK(variant_get(ord->variant) != NULL);
         CHECK(ord->due > ord->arrival);
         CHECK(ord->arrival >= last_arrival);
         last_arrival = ord->arrival;
     }
-    CHECK(n >= 6 + 1800 / 130);
+    CHECK(n >= ORDER_INITIAL_BACKLOG + (int)(1800.0 / ORDER_GAP_MAX));
+    CHECK(n <= ORDER_INITIAL_BACKLOG + (int)(1800.0 / ORDER_GAP_MIN));
 }
 
 static void test_cnc_setup_motion(void)

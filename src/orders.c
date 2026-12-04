@@ -22,16 +22,6 @@ _Static_assert(ORDER_PART_SLOTS == SIM_MAX_PRODUCTS, "one order tag per product 
 /* ---- order generator ---- */
 #define ORDER_SEED_SALT 0x9E3779B9u /* separates the order stream from the defect stream */
 #define ORDER_FIRST_ID 5001
-#define ORDER_INITIAL_BACKLOG 6
-#define ORDER_GAP_MIN 50.0  /* s between arrivals */
-#define ORDER_GAP_MAX 130.0
-#define ORDER_QTY_MIN 2
-#define ORDER_QTY_MAX 5
-#define ORDER_CUSTOMERS 12
-#define ORDER_PRIORITIES 3
-#define ORDER_DUE_BASE 420.0     /* s: about one line lead time plus allowance */
-#define ORDER_DUE_PER_PART 45.0  /* s per ordered part */
-#define ORDER_DUE_JITTER 240.0   /* s of random extra slack */
 static const double PRIORITY_SLACK[ORDER_PRIORITIES] = {0.75, 1.0, 1.3};
 
 /* ---- tool change motion (fractions of CNC_SETUP_TIME) ---- */
