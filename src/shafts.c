@@ -6,6 +6,7 @@
 
 #include <glad/gl.h>
 #include <math.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -17,6 +18,9 @@
 #define GLASS_MATERIAL "M_SkylightGlass"
 #define SHADOW_TEXTURE_UNIT 2           /* cascade 1, as bound by the factory program */
 #define ROOF_TEXTURE_UNIT 4             /* roof occluder map (units 0-3, 5-7 are taken) */
+#define NOISE_TEXTURE_UNIT 6            /* dust noise lattice (unit 6 is otherwise free) */
+#define NOISE_SIZE 32                   /* lattice cells per side; must match shafts.frag */
+#define NOISE_SEED 0x9E3779B9u          /* fixed seed: the same dust every run */
 #define CUBE_VERTS 36
 #define DISPLAY_GAMMA 2.2f
 #define SKYLIGHT_GLOW_SCALE 0.6f        /* skylight glass emission = sky horizon colour times this */
@@ -36,6 +40,30 @@ static Material *find_material(Model *m, const char *name)
 }
 
 /* Unit cube [0, 1]^3, 12 triangles wound counter-clockwise seen from outside. */
+/* Value noise needs random values on an integer lattice. Sampling them from a
+ * 3D texture with trilinear filtering replaces eight hash evaluations per
+ * ray-march step with one texture fetch; REPEAT wrapping makes it tile. */
+static unsigned make_noise_texture(void)
+{
+    static unsigned char texels[NOISE_SIZE * NOISE_SIZE * NOISE_SIZE];
+    uint32_t x = NOISE_SEED;
+    for (size_t i = 0; i < sizeof(texels); ++i) {
+        x ^= x << 13; x ^= x >> 17; x ^= x << 5; /* xorshift32 */
+        texels[i] = (unsigned char)(x >> 24);
+    }
+    unsigned tex = 0;
+    glGenTextures(1, &tex);
+    glBindTexture(GL_TEXTURE_3D, tex);
+    glTexImage3D(GL_TEXTURE_3D, 0, GL_R8, NOISE_SIZE, NOISE_SIZE, NOISE_SIZE, 0, GL_RED, GL_UNSIGNED_BYTE, texels);
+    glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_REPEAT);
+    glBindTexture(GL_TEXTURE_3D, 0);
+    return tex;
+}
+
 static void build_cube(float out[CUBE_VERTS][3])
 {
     int n = 0;
@@ -70,7 +98,9 @@ bool shafts_init(Shafts *s, const char *root)
     LOC(u_camera_pos, "u_camera_pos"); LOC(u_sun_dir, "u_sun_dir"); LOC(u_sun_color, "u_sun_color");
     LOC(u_light_vp, "u_light_view_projection"); LOC(u_shadow_map, "u_shadow_map"); LOC(u_roof_map, "u_roof_map");
     LOC(u_hall_min, "u_hall_min"); LOC(u_hall_max, "u_hall_max"); LOC(u_time, "u_time"); LOC(u_strength, "u_strength");
+    LOC(u_noise, "u_noise");
 #undef LOC
+    s->noise_tex = make_noise_texture();
     float cube[CUBE_VERTS][3];
     build_cube(cube);
     glGenVertexArrays(1, &s->vao);
@@ -89,6 +119,7 @@ void shafts_shutdown(Shafts *s)
     glDeleteProgram(s->prog);
     glDeleteVertexArrays(1, &s->vao);
     glDeleteBuffers(1, &s->vbo);
+    glDeleteTextures(1, &s->noise_tex);
 }
 
 bool shafts_bind_scene(Shafts *s, Model *factory, AABB hall, Vec3 lamp_color)
@@ -176,6 +207,9 @@ void shafts_draw(const Shafts *s, const Renderer *r)
     glUniform3f(s->u_hall_max, s->hall.max.x, s->hall.max.y, s->hall.max.z);
     glUniform1f(s->u_time, r->time);
     glUniform1f(s->u_strength, SHAFT_SCATTERING * fade);
+    glUniform1i(s->u_noise, NOISE_TEXTURE_UNIT);
+    glActiveTexture(GL_TEXTURE0 + NOISE_TEXTURE_UNIT);
+    glBindTexture(GL_TEXTURE_3D, s->noise_tex);
     glUniform1i(s->u_shadow_map, SHADOW_TEXTURE_UNIT);
     glActiveTexture(GL_TEXTURE0 + SHADOW_TEXTURE_UNIT);
     glBindTexture(GL_TEXTURE_2D, r->shadow_tex);

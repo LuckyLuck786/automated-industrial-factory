@@ -26,8 +26,9 @@ struct Renderer;
 
 typedef struct {
     unsigned prog, vao, vbo;
+    unsigned noise_tex; /* tileable 3D value-noise lattice for the drifting dust */
     int u_box, u_box_inverse, u_view_projection, u_camera_pos, u_sun_dir, u_sun_color, u_light_vp, u_shadow_map,
-        u_hall_min, u_hall_max, u_time, u_strength, u_roof_map;
+        u_hall_min, u_hall_max, u_time, u_strength, u_roof_map, u_noise;
     AABB strips[SHAFTS_MAX_STRIPS]; /* skylight glass, GL world */
     int strip_count;
     AABB hall;

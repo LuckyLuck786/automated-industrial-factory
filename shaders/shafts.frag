@@ -4,7 +4,8 @@
 // the hall, then ray-marched in SHAFT_STEPS steps. Each step looks up the
 // whole-hall sun shadow map (cascade 1, machines and racks) and the roof occluder
 // map (trusses and purlins, same light camera), so both cut the beam. In-scattering uses the Henyey-Greenstein phase function; animated 3D value
-// noise makes drifting dust. Output: additive linear HDR radiance.
+// noise makes drifting dust: random lattice values in a tiling 3D texture, blended by trilinear
+// filtering (one fetch per step instead of eight hashes). Output: additive linear HDR radiance.
 in vec3 v_world;
 out vec4 frag_color;
 
@@ -18,6 +19,7 @@ uniform sampler2DShadow u_roof_map;
 uniform vec3 u_hall_min, u_hall_max;
 uniform float u_time;
 uniform float u_strength;            // scattering coefficient (1/m) times the sun fade
+uniform sampler3D u_noise;           // value-noise lattice, NOISE_SIZE cells per side, REPEAT
 
 const int SHAFT_STEPS = 14;
 const float HG_G = 0.35;             // mild forward scattering (dust)
@@ -30,6 +32,7 @@ const float SHADOW_BIAS = 0.0015;
 // Soft limit on the added light, in units of the sun colour: views along a long
 // beam stay a haze instead of a white-out. Linear for thin beams.
 const float SHAFT_MAX = 0.08;
+const float NOISE_SIZE = 32.0;       // must match NOISE_SIZE in src/shafts.c
 
 // Ray / axis-aligned box: entry and exit parameters (slab method).
 vec2 slab(vec3 o, vec3 d, vec3 lo, vec3 hi)
@@ -40,23 +43,10 @@ vec2 slab(vec3 o, vec3 d, vec3 lo, vec3 hi)
     return vec2(max(max(tmin.x, tmin.y), tmin.z), min(min(tmax.x, tmax.y), tmax.z));
 }
 
-float hash13(vec3 p)
-{
-    p = fract(p * 0.1031);
-    p += dot(p, p.zyx + 31.32);
-    return fract((p.x + p.y) * p.z);
-}
-
-// 3D value noise: random values on the integer lattice, smooth trilinear blend.
+// 3D value noise: lattice values from the texture, trilinear blend by the sampler.
 float value_noise(vec3 p)
 {
-    vec3 i = floor(p), f = fract(p);
-    vec3 u = f * f * (3.0 - 2.0 * f);
-    float a = mix(hash13(i), hash13(i + vec3(1, 0, 0)), u.x);
-    float b = mix(hash13(i + vec3(0, 1, 0)), hash13(i + vec3(1, 1, 0)), u.x);
-    float c = mix(hash13(i + vec3(0, 0, 1)), hash13(i + vec3(1, 0, 1)), u.x);
-    float d = mix(hash13(i + vec3(0, 1, 1)), hash13(i + vec3(1, 1, 1)), u.x);
-    return mix(mix(a, b, u.y), mix(c, d, u.y), u.z);
+    return texture(u_noise, p / NOISE_SIZE).r;
 }
 
 // Henyey-Greenstein phase, scaled by 4 pi so isotropic scattering is 1.
