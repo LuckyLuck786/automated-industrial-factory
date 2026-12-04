@@ -20,13 +20,16 @@ uniform float u_time;
 uniform float u_strength;            // scattering coefficient (1/m) times the sun fade
 
 const int SHAFT_STEPS = 14;
-const float HG_G = 0.55;             // forward scattering (dust)
+const float HG_G = 0.35;             // mild forward scattering (dust)
 const float PI = 3.14159265;
 const float FLOOR_FADE = 2.5;        // beams fade out over the last metres above the floor
 const float EDGE_FADE = 0.18;        // soft edges across the strip width (unit-cube fraction)
 const float DUST_SCALE = 0.55;       // noise cells per metre
 const vec3 DUST_DRIFT = vec3(0.12, -0.05, 0.08); // metres per second
 const float SHADOW_BIAS = 0.0015;
+// Soft limit on the added light, in units of the sun colour: views along a long
+// beam stay a haze instead of a white-out. Linear for thin beams.
+const float SHAFT_MAX = 0.08;
 
 // Ray / axis-aligned box: entry and exit parameters (slab method).
 vec2 slab(vec3 o, vec3 d, vec3 lo, vec3 hi)
@@ -74,12 +77,17 @@ void main()
     float t0 = max(max(tb.x, th.x), 0.0), t1 = min(tb.y, th.y);
     if (t1 <= t0) discard;
 
-    float dt = (t1 - t0) / float(SHAFT_STEPS);
+    // Steps are spaced quadratically, t = t0 + (t1 - t0) u^2, so the near part of the
+    // beam (where truss and purlin shadows are resolved on screen) gets the most
+    // samples; each sample is weighted by its share of the interval, dt = 2 u du (t1 - t0).
     // Per-pixel jitter (interleaved gradient noise) hides the step banding.
     float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    float du = 1.0 / float(SHAFT_STEPS);
     float sum = 0.0;
     for (int i = 0; i < SHAFT_STEPS; ++i) {
-        float t = t0 + (float(i) + jitter) * dt;
+        float u = (float(i) + jitter) * du;
+        float t = t0 + (t1 - t0) * u * u;
+        float dt = 2.0 * u * du * (t1 - t0);
         vec3 p = u_camera_pos + dir * t;
         vec3 q = o + d * t;
         float edge = smoothstep(0.0, EDGE_FADE, q.y) * smoothstep(1.0, 1.0 - EDGE_FADE, q.y);
@@ -89,9 +97,10 @@ void main()
         vec3 sc = vec3(s.xy, s.z - SHADOW_BIAS);
         float lit = texture(u_shadow_map, sc) * texture(u_roof_map, sc);
         float dust = 0.45 + 1.1 * value_noise(p * DUST_SCALE + DUST_DRIFT * u_time);
-        sum += lit * dust * edge * floor_fade;
+        sum += lit * dust * edge * floor_fade * dt;
     }
     float phase = phase_hg(dot(u_sun_dir, -dir));
-    vec3 radiance = u_sun_color * (u_strength * phase * sum * dt);
+    float scattered = u_strength * phase * sum;
+    vec3 radiance = u_sun_color * (SHAFT_MAX * (1.0 - exp(-scattered / SHAFT_MAX)));
     frag_color = vec4(radiance, 1.0);
 }
