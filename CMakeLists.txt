@@ -62,6 +62,8 @@ add_library(factory_core STATIC
   src/particles.c
   src/overhead.c
   src/daylight.c # feature 11: day/night model and cascade fitting
+  src/culling.c # feature 14: view-frustum planes and the frustum/AABB test
+  src/draw_list.c # feature 14: instanced draw lists (GL-free grouping)
 )
 target_include_directories(factory_core PUBLIC include)
 target_compile_options(factory_core PRIVATE ${FACTORY_WARNINGS})
@@ -73,7 +75,7 @@ endif()
 # Unit tests (CTest)
 # ---------------------------------------------------------------------------
 enable_testing()
-foreach(test_name matrix bezier collision kinematics production ssao workers tangents asrs energy welding agv oee overhead videowall orders daylight)
+foreach(test_name matrix bezier collision kinematics production ssao workers tangents asrs energy welding agv oee overhead videowall orders daylight culling)
   add_executable(test_${test_name} tests/test_${test_name}.c)
   target_link_libraries(test_${test_name} PRIVATE factory_core)
   target_compile_options(test_${test_name} PRIVATE ${FACTORY_WARNINGS})

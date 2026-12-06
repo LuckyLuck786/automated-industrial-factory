@@ -40,6 +40,7 @@ typedef struct {
     int index_count;
     int material;
     AABB bounds;
+    bool shared; /* feature 14: buffers belong to an earlier primitive with identical data */
 } Primitive;
 
 typedef struct {
@@ -95,6 +96,7 @@ typedef struct {
     int batch_count;
     int batched_nodes;
     int triangle_count;
+    int shared_prims; /* feature 14: primitives drawn from another primitive's buffers */
 } Model;
 
 bool model_load(Model *model, const char *path);
