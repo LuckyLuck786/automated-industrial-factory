@@ -22,6 +22,7 @@
 
 #include "camera.h"
 #include "collision.h"
+#include "draw_list.h" /* feature 14: MeshInstance, instanced draw lists */
 #include "lighting.h"
 #include "model_loader.h"
 #include "ssao.h"
@@ -42,16 +43,6 @@ typedef struct {
     bool normal_maps, bloom, reflections; /* feature 10: post-processing toggles */
     bool light_shafts; /* feature 11: volumetric sun shafts through the skylights */
 } RenderSettings;
-
-typedef struct {
-    const Model *model;
-    int mesh;
-    Mat4 world;
-    float tint[4];
-    bool emissive_set;
-    float emissive[3];
-    bool cast_shadow;
-} MeshInstance;
 
 typedef struct {
     float pos[3];
@@ -90,6 +81,20 @@ typedef struct {
     int has_normal_tex, normal_tex, normal_scale; /* feature 10 */
     int csm_map, csm_on, csm_vp, csm_split, csm_band, csm_texel; /* feature 11: cascade 0 */
 } FactoryUniforms;
+
+/* feature 14: GL state set by the current pass (reset when a pass begins). */
+#define RENDER_CACHED_TEXTURE_UNITS 8
+typedef struct {
+    bool look_valid;
+    DrawLook look;                                 /* material and overrides last bound */
+    unsigned texture[RENDER_CACHED_TEXTURE_UNITS]; /* 2D texture per unit, valid where the bit is set */
+    unsigned texture_known;
+    int cull;                                      /* -1 unknown, 0 off, 1 on */
+    bool vao_known;
+    unsigned vao;
+    const Mat4 *uploaded;                          /* matrices in u_model[] (and u_normal_matrix[]) */
+    int uploaded_count;
+} RenderState;
 
 typedef struct Renderer {
     unsigned prog_factory[FACTORY_VARIANT_COUNT], prog_shadow, prog_lines, prog_sky, prog_beam;
@@ -139,6 +144,10 @@ typedef struct Renderer {
     unsigned roof_fbo, roof_tex; /* roof structure only, cascade 1's light camera (light shafts) */
     int roof_size;
     Shafts shafts;      /* feature 11: day/night state and light shafts */
+    /* feature 14: instanced draw lists (colour passes, shadow maps) and the GL state
+     * already set within the current pass, so repeated values are not sent again */
+    DrawList color_list, depth_list;
+    RenderState state;
 } Renderer;
 
 bool renderer_init(Renderer *r, const char *root_dir);

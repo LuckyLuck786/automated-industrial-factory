@@ -371,14 +371,6 @@ void renderer_beam(Renderer *r, const Vec3 corners[4], Vec3 color, float intensi
 
 static void set_mat4(int loc, Mat4 m) { glUniformMatrix4fv(loc, 1, GL_FALSE, m.m); }
 
-static const Material DEFAULT_MATERIAL = {"default", {0.7f, 0.7f, 0.7f, 1.0f}, 0.0f, 0.6f, {0, 0, 0}, -1, -1,
-                                          -1, 1.0f, ALPHA_OPAQUE, 0.5f, false};
-
-static const Material *material_of(const Model *m, int index)
-{
-    return (index >= 0 && index < m->material_count) ? &m->materials[index] : &DEFAULT_MATERIAL;
-}
-
 static void bind_material(Renderer *r, const Model *m, const Material *mt, const float tint[4], const float *emissive,
                           const float uv_offset[2])
 {
@@ -467,7 +459,7 @@ static void roof_occluder_pass(Renderer *r, Model *const *models, int count)
         const Model *m = models[mi];
         for (int b = 0; b < m->batch_count; ++b) {
             const Batch *bt = &m->batches[b];
-            if (bt->roof && roof_structure(material_of(m, bt->material))) draw_elements(r, bt->vao, bt->index_count);
+            if (bt->roof && roof_structure(draw_material(m, bt->material))) draw_elements(r, bt->vao, bt->index_count);
         }
     }
 }
@@ -497,7 +489,7 @@ static void draw_mesh_casters(Renderer *r, const Model *m, int mesh_index)
     const Mesh *mesh = &m->meshes[mesh_index];
     for (int p = 0; p < mesh->primitive_count; ++p) {
         const Primitive *pr = &m->prims[mesh->first_primitive + p];
-        if (material_of(m, pr->material)->alpha_mode == ALPHA_OPAQUE) draw_elements(r, pr->vao, pr->index_count);
+        if (draw_material(m, pr->material)->alpha_mode == ALPHA_OPAQUE) draw_elements(r, pr->vao, pr->index_count);
     }
 }
 
@@ -558,7 +550,7 @@ static void shadow_pass(Renderer *r, Model *const *models, int count)
             const Model *m = models[mi];
             for (int b = 0; b < m->batch_count; ++b) {
                 const Batch *bt = &m->batches[b];
-                if (!bt->cast_shadow || material_of(m, bt->material)->alpha_mode != ALPHA_OPAQUE) continue;
+                if (!bt->cast_shadow || draw_material(m, bt->material)->alpha_mode != ALPHA_OPAQUE) continue;
                 draw_elements(r, bt->vao, bt->index_count);
             }
         }
@@ -581,7 +573,7 @@ static void shadow_pass(Renderer *r, Model *const *models, int count)
             const Mesh *mesh = &m->meshes[n->mesh];
             for (int p = 0; p < mesh->primitive_count; ++p) {
                 const Primitive *pr = &m->prims[mesh->first_primitive + p];
-                if (material_of(m, pr->material)->alpha_mode != ALPHA_OPAQUE) continue;
+                if (draw_material(m, pr->material)->alpha_mode != ALPHA_OPAQUE) continue;
                 draw_elements(r, pr->vao, pr->index_count);
             }
         }
@@ -655,15 +647,6 @@ static void use_factory_program(Renderer *r, FactoryVariant variant)
     glBindTexture(GL_TEXTURE_2D, ao ? ssao_result(&r->ssao) : 0);
 }
 
-typedef enum { DRAW_OPAQUE, DRAW_ALPHA_TEST, DRAW_BLEND } DrawClass;
-
-/* `alpha` is the per-draw tint alpha: a faded product instance is blended. */
-static DrawClass draw_class(const Material *mt, float alpha)
-{
-    if (mt->alpha_mode == ALPHA_BLEND || alpha < 0.999f) return DRAW_BLEND;
-    return mt->alpha_mode == ALPHA_MASK ? DRAW_ALPHA_TEST : DRAW_OPAQUE;
-}
-
 /* One colour pass over everything of one draw class. */
 static void color_pass(Renderer *r, Model *const *models, int count, DrawClass cls)
 {
@@ -678,7 +661,7 @@ static void color_pass(Renderer *r, Model *const *models, int count, DrawClass c
         const Model *m = models[mi];
         for (int b = 0; b < m->batch_count; ++b) {
             const Batch *bt = &m->batches[b];
-            const Material *mt = material_of(m, bt->material);
+            const Material *mt = draw_material(m, bt->material);
             if (draw_class(mt, 1.0f) != cls || (bt->roof && hide_roof)) continue;
             bind_material(r, m, mt, ONE, NULL, ZERO2);
             draw_elements(r, bt->vao, bt->index_count);
@@ -693,7 +676,7 @@ static void color_pass(Renderer *r, Model *const *models, int count, DrawClass c
             bool matrices_set = false;
             for (int p = 0; p < mesh->primitive_count; ++p) {
                 const Primitive *pr = &m->prims[mesh->first_primitive + p];
-                const Material *mt = material_of(m, pr->material);
+                const Material *mt = draw_material(m, pr->material);
                 if (draw_class(mt, 1.0f) != cls) continue;
                 if (!matrices_set) {
                     set_mat4(u->model, n->world);
@@ -713,7 +696,7 @@ static void color_pass(Renderer *r, Model *const *models, int count, DrawClass c
         set_mat4(u->normal, mat4_normal_matrix(in->world));
         for (int p = 0; p < mesh->primitive_count; ++p) {
             const Primitive *pr = &in->model->prims[mesh->first_primitive + p];
-            const Material *mt = material_of(in->model, pr->material);
+            const Material *mt = draw_material(in->model, pr->material);
             if (draw_class(mt, in->tint[3]) != cls) continue;
             bind_material(r, in->model, mt, in->tint, in->emissive_set ? in->emissive : NULL, ZERO2);
             draw_elements(r, pr->vao, pr->index_count);
