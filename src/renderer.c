@@ -2,6 +2,7 @@
  * renderer.c - shader programs, shadow mapping and scene drawing.
  */
 #include "renderer.h"
+#include "culling.h"        /* feature 14 */
 #include "heatmap_render.h" /* feature 7 */
 
 #include <glad/gl.h>
@@ -261,6 +262,8 @@ void renderer_shutdown(Renderer *r)
     glDeleteBuffers(1, &r->beam_vbo);
     glDeleteQueries(RENDER_PASS_COUNT, r->pass_query);
     post_shutdown(&r->post); /* feature 10 */
+    draw_list_free(&r->color_list); /* feature 14 */
+    draw_list_free(&r->depth_list);
     free(r->lines[0]);
     free(r->lines[1]);
 }
@@ -371,53 +374,127 @@ void renderer_beam(Renderer *r, const Vec3 corners[4], Vec3 color, float intensi
 
 static void set_mat4(int loc, Mat4 m) { glUniformMatrix4fv(loc, 1, GL_FALSE, m.m); }
 
-static void bind_material(Renderer *r, const Model *m, const Material *mt, const float tint[4], const float *emissive,
-                          const float uv_offset[2])
+/* ---- feature 14: draw submission with redundant-state skipping --------------
+ * Within one pass nothing but these helpers touches the program's material
+ * uniforms, the texture units, face culling, the vertex array or the matrix
+ * uniforms, so a value equal to the one already set is not sent again. The
+ * record is cleared whenever a pass begins (other code changes GL state between
+ * passes, and a new program has its own uniform values). */
+static const Mat4 IDENTITY_MATRIX = {{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}};
+static const float IDENTITY_NORMAL[RENDER_NORMAL_MATRIX_FLOATS] = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+
+static void begin_pass_state(Renderer *r)
 {
+    memset(&r->state, 0, sizeof(r->state));
+    r->state.cull = -1;
+}
+
+static void bind_texture(Renderer *r, int unit, unsigned tex)
+{
+    RenderState *st = &r->state;
+    unsigned bit = 1u << unit;
+    if ((st->texture_known & bit) && st->texture[unit] == tex) return;
+    glActiveTexture(GL_TEXTURE0 + (unsigned)unit);
+    glBindTexture(GL_TEXTURE_2D, tex);
+    st->texture[unit] = tex;
+    st->texture_known |= bit;
+}
+
+static void set_cull(Renderer *r, bool on)
+{
+    if (r->state.cull == (int)on) return;
+    if (on) glEnable(GL_CULL_FACE);
+    else glDisable(GL_CULL_FACE);
+    r->state.cull = on;
+}
+
+/* Material uniforms, textures and culling for one look; skipped when the look
+ * equals the one bound last. A feature 12 emissive override (live video wall
+ * and andon screens) replaces the material's emissive map; the material's
+ * emissive factor still sets the brightness. */
+static void bind_look(Renderer *r, const DrawLook *look)
+{
+    RenderState *st = &r->state;
+    if (st->look_valid && memcmp(&st->look, look, sizeof(*look)) == 0) return;
+    memcpy(&st->look, look, sizeof(*look));
+    st->look_valid = true;
+    const Model *m = look->model;
+    const Material *mt = draw_material(m, look->material);
     const FactoryUniforms *u = &r->u[r->variant];
     glUniform4fv(u->base_color, 1, mt->base_color);
     glUniform1f(u->metallic, mt->metallic);
     glUniform1f(u->roughness, mt->roughness);
-    glUniform3fv(u->emissive, 1, emissive ? emissive : mt->emissive);
-    glUniform4fv(u->tint, 1, tint);
+    glUniform3fv(u->emissive, 1, look->emissive_set ? look->emissive : mt->emissive);
+    glUniform4fv(u->tint, 1, look->tint);
     glUniform1f(u->alpha_cutoff, mt->alpha_mode == ALPHA_MASK ? mt->alpha_cutoff : 0.0f);
-    glUniform2fv(u->uv_offset, 1, uv_offset);
+    glUniform2fv(u->uv_offset, 1, look->uv_offset);
     bool has_base = mt->base_texture >= 0;
     glUniform1i(u->has_base_tex, has_base);
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, has_base ? m->textures[mt->base_texture] : 0);
-    bool has_em = mt->emissive_texture >= 0 && !emissive;
+    bind_texture(r, 0, has_base ? m->textures[mt->base_texture] : 0);
+    bool has_em = look->emissive_texture || (mt->emissive_texture >= 0 && !look->emissive_set);
     glUniform1i(u->has_emissive_tex, has_em);
-    glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, has_em ? m->textures[mt->emissive_texture] : 0);
+    bind_texture(r, 1, look->emissive_texture ? look->emissive_texture
+                       : has_em             ? m->textures[mt->emissive_texture]
+                                            : 0);
     /* feature 10: normal map, only bound for materials that have one */
     bool has_nrm = mt->normal_texture >= 0 && r->settings.normal_maps;
     glUniform1i(u->has_normal_tex, has_nrm);
     if (has_nrm) {
         glUniform1f(u->normal_scale, mt->normal_scale);
-        glActiveTexture(GL_TEXTURE0 + TEX_UNIT_NORMAL);
-        glBindTexture(GL_TEXTURE_2D, m->textures[mt->normal_texture]);
+        bind_texture(r, TEX_UNIT_NORMAL, m->textures[mt->normal_texture]);
     }
-    if (mt->double_sided || mt->alpha_mode != ALPHA_OPAQUE) glDisable(GL_CULL_FACE);
-    else glEnable(GL_CULL_FACE);
+    set_cull(r, !(mt->double_sided || mt->alpha_mode != ALPHA_OPAQUE));
 }
 
-/* Feature 12: per-node emissive map (live video wall and andon screens) in place of the
- * material's own; the material's emissive factor still sets the brightness. */
-static void bind_emissive_override(Renderer *r, unsigned tex)
+/* Look of a static batch: its material, no per-draw overrides. */
+static DrawLook batch_look(const Model *m, const Batch *bt)
 {
-    glUniform1i(r->u[r->variant].has_emissive_tex, 1);
-    glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, tex);
+    DrawLook look;
+    memset(&look, 0, sizeof(look));
+    look.model = m;
+    look.material = bt->material;
+    look.tint[0] = look.tint[1] = look.tint[2] = look.tint[3] = 1.0f;
+    return look;
 }
 
-static void draw_elements(Renderer *r, unsigned vao, int count)
+/* Draw `count` copies of one primitive, copy i placed by model[i] (normal[] holds
+ * mat3 normal matrices, NULL in depth passes; loc_normal < 0 skips them). */
+static void draw_copies(Renderer *r, int loc_model, int loc_normal, unsigned vao, int index_count, const Mat4 *model,
+                        const float *normal, int count)
 {
-    glBindVertexArray(vao);
-    glDrawElements(GL_TRIANGLES, count, GL_UNSIGNED_INT, 0);
-    r->draw_calls++;
-    r->triangles += count / 3;
+    RenderState *st = &r->state;
+    if (!st->vao_known || st->vao != vao) {
+        glBindVertexArray(vao);
+        st->vao = vao;
+        st->vao_known = true;
+    }
+    for (int i = 0; i < count; ++i) {
+        if (st->uploaded != model + i || st->uploaded_count != 1) {
+            glUniformMatrix4fv(loc_model, 1, GL_FALSE, model[i].m);
+            if (loc_normal >= 0) {
+                const float *n = normal + RENDER_NORMAL_MATRIX_FLOATS * i;
+                Mat4 nm = {{n[0], n[1], n[2], 0, n[3], n[4], n[5], 0, n[6], n[7], n[8], 0, 0, 0, 0, 1}};
+                glUniformMatrix4fv(loc_normal, 1, GL_FALSE, nm.m);
+            }
+            st->uploaded = model + i;
+            st->uploaded_count = 1;
+        }
+        glDrawElements(GL_TRIANGLES, index_count, GL_UNSIGNED_INT, 0);
+        r->draw_calls++;
+        r->triangles += index_count / 3;
+    }
 }
+
+/* Draw every group of a depth-only list (shadow maps). */
+static void draw_depth_list(Renderer *r, int loc_model, const DrawList *list)
+{
+    for (int g = 0; g < list->group_count; ++g) {
+        const DrawGroup *gr = &list->groups[g];
+        draw_copies(r, loc_model, -1, gr->key.vao, gr->key.index_count, list->model + gr->first, NULL, gr->count);
+    }
+}
+
+static bool frustum_visible(const void *frustum, AABB box) { return frustum_intersects_aabb(frustum, box); }
 
 static bool roof_hidden(const Renderer *r)
 {
@@ -454,12 +531,14 @@ static void roof_occluder_pass(Renderer *r, Model *const *models, int count)
     glBindFramebuffer(GL_FRAMEBUFFER, r->roof_fbo);
     glViewport(0, 0, r->roof_size, r->roof_size);
     glClear(GL_DEPTH_BUFFER_BIT);
-    set_mat4(glGetUniformLocation(r->prog_shadow, "u_model"), mat4_identity());
+    begin_pass_state(r);
+    int loc_model = glGetUniformLocation(r->prog_shadow, "u_model");
     for (int mi = 0; mi < count; ++mi) {
         const Model *m = models[mi];
         for (int b = 0; b < m->batch_count; ++b) {
             const Batch *bt = &m->batches[b];
-            if (bt->roof && roof_structure(draw_material(m, bt->material))) draw_elements(r, bt->vao, bt->index_count);
+            if (bt->roof && roof_structure(draw_material(m, bt->material)))
+                draw_copies(r, loc_model, -1, bt->vao, bt->index_count, &IDENTITY_MATRIX, NULL, 1);
         }
     }
 }
@@ -468,14 +547,15 @@ static void roof_occluder_pass(Renderer *r, Model *const *models, int count)
  * rad in shadow-map coordinates). A caster matters if its light-space box meets
  * the sphere's disc in x/y and some part of it is nearer the light (smaller
  * depth) than the far side of the sphere. */
-typedef struct { Vec3 c; float rad, depth_far; } CascadeCull;
+typedef struct { Mat4 vp; Vec3 c; float rad, depth_far; } CascadeCull;
 
-static bool in_cascade(Mat4 vp, const CascadeCull *k, AABB b)
+static bool in_cascade(const void *ctx, AABB b)
 {
+    const CascadeCull *k = ctx;
     Vec3 lo = vec3(1e30f, 1e30f, 1e30f), hi = vec3(-1e30f, -1e30f, -1e30f);
     for (int i = 0; i < 8; ++i) {
-        Vec3 p = mat4_transform_point(vp, vec3((i & 1) ? b.max.x : b.min.x, (i & 2) ? b.max.y : b.min.y,
-                                               (i & 4) ? b.max.z : b.min.z));
+        Vec3 p = mat4_transform_point(k->vp, vec3((i & 1) ? b.max.x : b.min.x, (i & 2) ? b.max.y : b.min.y,
+                                                  (i & 4) ? b.max.z : b.min.z));
         lo = vec3_min(lo, p);
         hi = vec3_max(hi, p);
     }
@@ -484,17 +564,9 @@ static bool in_cascade(Mat4 vp, const CascadeCull *k, AABB b)
     return dx * dx + dy * dy <= k->rad * k->rad;
 }
 
-static void draw_mesh_casters(Renderer *r, const Model *m, int mesh_index)
-{
-    const Mesh *mesh = &m->meshes[mesh_index];
-    for (int p = 0; p < mesh->primitive_count; ++p) {
-        const Primitive *pr = &m->prims[mesh->first_primitive + p];
-        if (draw_material(m, pr->material)->alpha_mode == ALPHA_OPAQUE) draw_elements(r, pr->vao, pr->index_count);
-    }
-}
-
 /* Cascade 0: every caster whose AABB meets the cascade square, drawn per node
- * (the static batches span the whole hall and cannot be culled). */
+ * (the static batches span the whole hall and cannot be culled). Feature 14:
+ * the casters come from a depth-only draw list culled by in_cascade. */
 static void cascade0_pass(Renderer *r, Model *const *models, int count)
 {
     glBindFramebuffer(GL_FRAMEBUFFER, r->csm_fbo);
@@ -512,26 +584,14 @@ static void cascade0_pass(Renderer *r, Model *const *models, int count)
      * sphere radius scales by the length of the matrix rows (x/y equal, z separate). */
     const float *v = r->csm_vp.m;
     CascadeCull k;
+    k.vp = r->csm_vp;
     k.c = mat4_transform_point(r->csm_vp, r->csm_center);
     k.rad = r->csm_radius * sqrtf(v[0] * v[0] + v[4] * v[4] + v[8] * v[8]);
     k.depth_far = k.c.z + r->csm_radius * sqrtf(v[2] * v[2] + v[6] * v[6] + v[10] * v[10]);
-    for (int mi = 0; mi < count; ++mi) {
-        const Model *m = models[mi];
-        for (int i = 0; i < m->node_count; ++i) {
-            const ModelNode *n = &m->nodes[i];
-            if (n->mesh < 0 || !n->visible || !n->cast_shadow) continue;
-            if (!in_cascade(r->csm_vp, &k, model_node_bounds(m, i))) continue;
-            set_mat4(loc_model, n->world);
-            draw_mesh_casters(r, m, n->mesh);
-        }
-    }
-    for (int i = 0; i < r->instance_count; ++i) {
-        const MeshInstance *in = &r->instances[i];
-        if (!in->cast_shadow) continue;
-        if (!in_cascade(r->csm_vp, &k, aabb_transform(in->model->meshes[in->mesh].bounds, in->world))) continue;
-        set_mat4(loc_model, in->world);
-        draw_mesh_casters(r, in->model, in->mesh);
-    }
+    DrawListSpec spec = {.depth_only = true, .static_nodes = true, .visible = in_cascade, .visible_ctx = &k};
+    draw_list_build(&r->depth_list, models, count, r->instances, r->instance_count, &spec);
+    begin_pass_state(r);
+    draw_depth_list(r, loc_model, &r->depth_list);
     glDisable(GL_POLYGON_OFFSET_FILL);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
@@ -545,13 +605,13 @@ static void shadow_pass(Renderer *r, Model *const *models, int count)
     if (!r->shadow_static_valid || memcmp(&r->shadow_static_light_vp, &r->light_vp, sizeof(Mat4)) != 0) {
         int loc = begin_shadow_target(r, r->shadow_static_fbo);
         glClear(GL_DEPTH_BUFFER_BIT);
-        set_mat4(loc, mat4_identity());
+        begin_pass_state(r);
         for (int mi = 0; mi < count; ++mi) {
             const Model *m = models[mi];
             for (int b = 0; b < m->batch_count; ++b) {
                 const Batch *bt = &m->batches[b];
                 if (!bt->cast_shadow || draw_material(m, bt->material)->alpha_mode != ALPHA_OPAQUE) continue;
-                draw_elements(r, bt->vao, bt->index_count);
+                draw_copies(r, loc, -1, bt->vao, bt->index_count, &IDENTITY_MATRIX, NULL, 1);
             }
         }
         roof_occluder_pass(r, models, count); /* feature 11: same light camera, redrawn with the cache */
@@ -563,30 +623,12 @@ static void shadow_pass(Renderer *r, Model *const *models, int count)
     glBlitFramebuffer(0, 0, r->shadow_size, r->shadow_size, 0, 0, r->shadow_size, r->shadow_size,
                       GL_DEPTH_BUFFER_BIT, GL_NEAREST);
     int loc_model = begin_shadow_target(r, r->shadow_fbo);
-
-    for (int mi = 0; mi < count; ++mi) {
-        const Model *m = models[mi];
-        for (int i = 0; i < m->node_count; ++i) {
-            const ModelNode *n = &m->nodes[i];
-            if (!n->animated || n->mesh < 0 || !n->visible || !n->cast_shadow) continue;
-            set_mat4(loc_model, n->world);
-            const Mesh *mesh = &m->meshes[n->mesh];
-            for (int p = 0; p < mesh->primitive_count; ++p) {
-                const Primitive *pr = &m->prims[mesh->first_primitive + p];
-                if (draw_material(m, pr->material)->alpha_mode != ALPHA_OPAQUE) continue;
-                draw_elements(r, pr->vao, pr->index_count);
-            }
-        }
-    }
-    for (int i = 0; i < r->instance_count; ++i) {
-        const MeshInstance *in = &r->instances[i];
-        if (!in->cast_shadow) continue;
-        set_mat4(loc_model, in->world);
-        const Mesh *mesh = &in->model->meshes[in->mesh];
-        for (int p = 0; p < mesh->primitive_count; ++p)
-            draw_elements(r, in->model->prims[mesh->first_primitive + p].vao,
-                          in->model->prims[mesh->first_primitive + p].index_count);
-    }
+    /* Feature 14: moving casters (opaque primitives) inside the light's box. */
+    Frustum light = frustum_from_matrix(r->light_vp);
+    DrawListSpec spec = {.depth_only = true, .visible = frustum_visible, .visible_ctx = &light};
+    draw_list_build(&r->depth_list, models, count, r->instances, r->instance_count, &spec);
+    begin_pass_state(r);
+    draw_depth_list(r, loc_model, &r->depth_list);
     glDisable(GL_POLYGON_OFFSET_FILL);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
@@ -647,60 +689,40 @@ static void use_factory_program(Renderer *r, FactoryVariant variant)
     glBindTexture(GL_TEXTURE_2D, ao ? ssao_result(&r->ssao) : 0);
 }
 
-/* One colour pass over everything of one draw class. */
+/* Feature 14: animated nodes and product instances for the colour passes, culled
+ * against the camera frustum. Rebuilt by each caller, so it always matches the
+ * scene state at that point of the frame. */
+static void build_color_list(Renderer *r, Model *const *models, int count)
+{
+    Frustum view = frustum_from_matrix(r->view_projection);
+    DrawListSpec spec = {.hide_roof = roof_hidden(r), .visible = frustum_visible, .visible_ctx = &view};
+    draw_list_build(&r->color_list, models, count, r->instances, r->instance_count, &spec);
+}
+
+/* One colour pass over everything of one draw class: static batches, then the
+ * groups of the colour list (build_color_list). */
 static void color_pass(Renderer *r, Model *const *models, int count, DrawClass cls)
 {
     const FactoryUniforms *u = &r->u[r->variant];
-    static const float ONE[4] = {1, 1, 1, 1};
-    static const float ZERO2[2] = {0, 0};
     bool hide_roof = roof_hidden(r);
-
-    set_mat4(u->model, mat4_identity());
-    set_mat4(u->normal, mat4_identity());
+    begin_pass_state(r);
     for (int mi = 0; mi < count; ++mi) {
         const Model *m = models[mi];
         for (int b = 0; b < m->batch_count; ++b) {
             const Batch *bt = &m->batches[b];
-            const Material *mt = draw_material(m, bt->material);
-            if (draw_class(mt, 1.0f) != cls || (bt->roof && hide_roof)) continue;
-            bind_material(r, m, mt, ONE, NULL, ZERO2);
-            draw_elements(r, bt->vao, bt->index_count);
+            if (draw_class(draw_material(m, bt->material), 1.0f) != cls || (bt->roof && hide_roof)) continue;
+            DrawLook look = batch_look(m, bt);
+            bind_look(r, &look);
+            draw_copies(r, u->model, u->normal, bt->vao, bt->index_count, &IDENTITY_MATRIX, IDENTITY_NORMAL, 1);
         }
     }
-    for (int mi = 0; mi < count; ++mi) {
-        const Model *m = models[mi];
-        for (int i = 0; i < m->node_count; ++i) {
-            const ModelNode *n = &m->nodes[i];
-            if (!n->animated || n->mesh < 0 || !n->visible || (n->roof && hide_roof)) continue;
-            const Mesh *mesh = &m->meshes[n->mesh];
-            bool matrices_set = false;
-            for (int p = 0; p < mesh->primitive_count; ++p) {
-                const Primitive *pr = &m->prims[mesh->first_primitive + p];
-                const Material *mt = draw_material(m, pr->material);
-                if (draw_class(mt, 1.0f) != cls) continue;
-                if (!matrices_set) {
-                    set_mat4(u->model, n->world);
-                    set_mat4(u->normal, mat4_normal_matrix(n->world));
-                    matrices_set = true;
-                }
-                bind_material(r, m, mt, n->tint, n->emissive_set ? n->emissive : NULL, n->uv_offset);
-                if (n->emissive_texture_override) bind_emissive_override(r, n->emissive_texture_override); /* feature 12 */
-                draw_elements(r, pr->vao, pr->index_count);
-            }
-        }
-    }
-    for (int i = 0; i < r->instance_count; ++i) {
-        const MeshInstance *in = &r->instances[i];
-        const Mesh *mesh = &in->model->meshes[in->mesh];
-        set_mat4(u->model, in->world);
-        set_mat4(u->normal, mat4_normal_matrix(in->world));
-        for (int p = 0; p < mesh->primitive_count; ++p) {
-            const Primitive *pr = &in->model->prims[mesh->first_primitive + p];
-            const Material *mt = draw_material(in->model, pr->material);
-            if (draw_class(mt, in->tint[3]) != cls) continue;
-            bind_material(r, in->model, mt, in->tint, in->emissive_set ? in->emissive : NULL, ZERO2);
-            draw_elements(r, pr->vao, pr->index_count);
-        }
+    const DrawList *list = &r->color_list;
+    for (int g = 0; g < list->group_count; ++g) {
+        const DrawGroup *gr = &list->groups[g];
+        if (gr->cls != cls) continue;
+        bind_look(r, &gr->key.look);
+        draw_copies(r, u->model, u->normal, gr->key.vao, gr->key.index_count, list->model + gr->first,
+                    list->normal + RENDER_NORMAL_MATRIX_FLOATS * gr->first, gr->count);
     }
 }
 
@@ -780,6 +802,7 @@ void renderer_draw_ssao(Renderer *r, Model *const *models, int count)
 {
     renderer_pass_begin(r, RENDER_PASS_SSAO);
     if (r->settings.ssao && ssao_begin_prepass(&r->ssao, r->vp_w, r->vp_h)) {
+        build_color_list(r, models, count); /* feature 14 */
         use_factory_program(r, FACTORY_SSAO_PREPASS);
         color_pass(r, models, count, DRAW_OPAQUE);
         use_factory_program(r, FACTORY_SSAO_PREPASS_ALPHA_TEST);
@@ -822,6 +845,7 @@ void renderer_draw(Renderer *r, Model *const *models, int count)
     glCullFace(GL_BACK);
     glFrontFace(GL_CCW);
     if (r->settings.wireframe) glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+    build_color_list(r, models, count); /* feature 14 */
     use_factory_program(r, FACTORY_OPAQUE);
     color_pass(r, models, count, DRAW_OPAQUE);
     use_factory_program(r, FACTORY_ALPHA_TEST);
