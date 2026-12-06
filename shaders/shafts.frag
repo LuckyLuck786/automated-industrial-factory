@@ -21,7 +21,7 @@ uniform float u_time;
 uniform float u_strength;            // scattering coefficient (1/m) times the sun fade
 uniform sampler3D u_noise;           // value-noise lattice, NOISE_SIZE cells per side, REPEAT
 
-const int SHAFT_STEPS = 14;
+const int SHAFT_STEPS = 10;
 const float HG_G = 0.35;             // mild forward scattering (dust)
 const float PI = 3.14159265;
 const float FLOOR_FADE = 2.5;        // beams fade out over the last metres above the floor

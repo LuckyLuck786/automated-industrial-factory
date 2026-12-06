@@ -19,8 +19,8 @@
 /* Floor reflections: screen-space ray march on the plane y = FLOOR_Y only. */
 #define SSR_FLOOR_Y 0.0f            /* world height of the hall floor (m) */
 #define SSR_FLOOR_TOLERANCE 0.03f   /* pixels within this height of the plane count as floor */
-#define SSR_STEPS 28                /* linear screen-space steps along the reflected ray */
-#define SSR_REFINE_STEPS 5          /* binary-search steps after the first hit */
+#define SSR_STEPS 20                /* linear screen-space steps along the reflected ray */
+#define SSR_REFINE_STEPS 4          /* binary-search steps after the first hit */
 #define SSR_MAX_DISTANCE 16.0f      /* longest reflected ray in metres */
 #define SSR_THICKNESS 0.6f          /* a ray this far behind the depth buffer is a miss (m) */
 #define SSR_EDGE_FADE 0.12f         /* fade band at the screen border (fraction of the view) */
