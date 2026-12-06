@@ -122,7 +122,8 @@ Nothing may switch framebuffers between the window clear and the end of the inte
 | 3 | heat map | R32F presence grid |
 | 4 | shafts | roof occluder map |
 | 5 | factory | tangent-space normal map (linear, not sRGB) |
-| 6 | factory; shafts | cascade 0; the 3D dust-noise texture of the light shafts |
+| 6 | factory | cascade 0 |
+| 8 | shafts | 3D dust-noise texture of the light shafts |
 | 7 | factory | blurred SSAO result |
 
 The SSAO, blur and post programs bind units 0 to 2 for their own inputs.
