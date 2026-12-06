@@ -21,6 +21,12 @@
 #define CSM_BLEND_BAND 1.5f     /* cascade 0 fades into cascade 1 over this depth (m) */
 #define CSM_EDGE_TEXELS 2.0f    /* radius margin: snapping moves the cascade up to one texel */
 #define ROOF_MAP_SIZE 2048      /* roof trusses and purlins for the light shafts (3 cm texels) */
+/* feature 14: vertex uniform storage for instanced drawing. Each copy needs a mat4
+ * model matrix and a mat3 normal matrix (three vec4 slots); the other vertex
+ * uniforms are four mat4 and a vec2, reserved here with headroom. */
+#define MAT4_UNIFORM_COMPONENTS 16
+#define MAT3_UNIFORM_COMPONENTS 12
+#define OTHER_VERTEX_UNIFORM_COMPONENTS 128
 
 static char *read_text_file(const char *path)
 {
@@ -83,7 +89,10 @@ static unsigned load_program_defines(const char *root, const char *vert_name, co
     char vpath[1024], fpath[1024];
     snprintf(vpath, sizeof(vpath), "%s/shaders/%s", root, vert_name);
     snprintf(fpath, sizeof(fpath), "%s/shaders/%s", root, frag_name);
-    char *vs = read_text_file(vpath), *fs = with_defines(read_text_file(fpath), defines);
+    /* feature 14: vertex shaders size their per-copy matrix arrays by INSTANCE_BATCH */
+    char instance_define[64];
+    snprintf(instance_define, sizeof(instance_define), "#define INSTANCE_BATCH %d", RENDER_INSTANCE_BATCH);
+    char *vs = with_defines(read_text_file(vpath), instance_define), *fs = with_defines(read_text_file(fpath), defines);
     unsigned prog = 0;
     if (vs && fs) {
         unsigned v = compile_shader(GL_VERTEX_SHADER, vs, vert_name);
@@ -163,9 +172,23 @@ static bool create_shadow_target(int size, unsigned *tex, unsigned *fbo)
     return ok;
 }
 
+/* feature 14: the instanced vertex shaders must fit the driver's uniform storage. */
+static bool instancing_fits(void)
+{
+    GLint available = 0;
+    glGetIntegerv(GL_MAX_VERTEX_UNIFORM_COMPONENTS, &available);
+    int needed = RENDER_INSTANCE_BATCH * (MAT4_UNIFORM_COMPONENTS + MAT3_UNIFORM_COMPONENTS) +
+                 OTHER_VERTEX_UNIFORM_COMPONENTS;
+    if (available >= needed) return true;
+    fprintf(stderr, "[renderer] instanced drawing needs %d vertex uniform components (%d copies per draw), "
+            "the driver allows %d\n", needed, RENDER_INSTANCE_BATCH, available);
+    return false;
+}
+
 bool renderer_init(Renderer *r, const char *root)
 {
     memset(r, 0, sizeof(*r));
+    if (!instancing_fits()) return false;
     r->prog_factory[FACTORY_OPAQUE] = renderer_load_program(root, "factory.vert", "factory.frag");
     r->prog_factory[FACTORY_ALPHA_TEST] = load_program_defines(root, "factory.vert", "factory.frag", "#define ALPHA_TEST");
     r->prog_shadow = renderer_load_program(root, "shadow.vert", "shadow.frag");
@@ -457,8 +480,10 @@ static DrawLook batch_look(const Model *m, const Batch *bt)
     return look;
 }
 
-/* Draw `count` copies of one primitive, copy i placed by model[i] (normal[] holds
- * mat3 normal matrices, NULL in depth passes; loc_normal < 0 skips them). */
+/* Draw `count` copies of one primitive with glDrawElementsInstanced, at most
+ * RENDER_INSTANCE_BATCH per call: copy i is placed by model[i] (u_model[] in the
+ * vertex shader); normal[] holds the mat3 normal matrices (u_normal_matrix[]),
+ * NULL in depth passes where loc_normal < 0. A single draw is a count of 1. */
 static void draw_copies(Renderer *r, int loc_model, int loc_normal, unsigned vao, int index_count, const Mat4 *model,
                         const float *normal, int count)
 {
@@ -468,20 +493,17 @@ static void draw_copies(Renderer *r, int loc_model, int loc_normal, unsigned vao
         st->vao = vao;
         st->vao_known = true;
     }
-    for (int i = 0; i < count; ++i) {
-        if (st->uploaded != model + i || st->uploaded_count != 1) {
-            glUniformMatrix4fv(loc_model, 1, GL_FALSE, model[i].m);
-            if (loc_normal >= 0) {
-                const float *n = normal + RENDER_NORMAL_MATRIX_FLOATS * i;
-                Mat4 nm = {{n[0], n[1], n[2], 0, n[3], n[4], n[5], 0, n[6], n[7], n[8], 0, 0, 0, 0, 1}};
-                glUniformMatrix4fv(loc_normal, 1, GL_FALSE, nm.m);
-            }
-            st->uploaded = model + i;
-            st->uploaded_count = 1;
+    for (int first = 0; first < count; first += RENDER_INSTANCE_BATCH) {
+        int n = count - first < RENDER_INSTANCE_BATCH ? count - first : RENDER_INSTANCE_BATCH;
+        if (st->uploaded != model + first || st->uploaded_count != n) {
+            glUniformMatrix4fv(loc_model, n, GL_FALSE, model[first].m);
+            if (loc_normal >= 0) glUniformMatrix3fv(loc_normal, n, GL_FALSE, normal + RENDER_NORMAL_MATRIX_FLOATS * first);
+            st->uploaded = model + first;
+            st->uploaded_count = n;
         }
-        glDrawElements(GL_TRIANGLES, index_count, GL_UNSIGNED_INT, 0);
+        glDrawElementsInstanced(GL_TRIANGLES, index_count, GL_UNSIGNED_INT, 0, n);
         r->draw_calls++;
-        r->triangles += index_count / 3;
+        r->triangles += index_count / 3 * n;
     }
 }
 

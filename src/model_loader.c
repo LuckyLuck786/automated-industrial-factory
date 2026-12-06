@@ -116,6 +116,20 @@ static void upload_geometry(unsigned *vao, unsigned *vbo, unsigned *ebo, const V
     glBindVertexArray(0);
 }
 
+/* feature 14: an earlier primitive with byte-identical vertices and indices, or -1.
+ * Copies of one part (rollers, totes, robot links, worker limbs) are exported as
+ * separate meshes with the same data; sharing one vertex array lets the renderer
+ * draw them instanced. */
+static int identical_primitive(const CpuPrimitive *cpu, int count, const CpuPrimitive *c)
+{
+    for (int i = 0; i < count; ++i)
+        if (cpu[i].vert_count == c->vert_count && cpu[i].index_count == c->index_count &&
+            memcmp(cpu[i].verts, c->verts, sizeof(Vertex) * (size_t)c->vert_count) == 0 &&
+            memcmp(cpu[i].indices, c->indices, sizeof(unsigned) * (size_t)c->index_count) == 0)
+            return i;
+    return -1;
+}
+
 static bool read_primitive(const cgltf_primitive *src, CpuPrimitive *out)
 {
     const cgltf_accessor *pos = NULL, *nrm = NULL, *uv = NULL;
@@ -361,7 +375,16 @@ bool model_load(Model *m, const char *path)
             for (int v = 0; v < c->vert_count; ++v)
                 gp->bounds = aabb_expand_point(gp->bounds, vec3(c->verts[v].pos[0], c->verts[v].pos[1], c->verts[v].pos[2]));
             mesh->bounds = aabb_merge(mesh->bounds, gp->bounds);
-            upload_geometry(&gp->vao, &gp->vbo, &gp->ebo, c->verts, c->vert_count, c->indices, c->index_count);
+            int twin = identical_primitive(cpu, m->prim_count - 1, c); /* feature 14 */
+            gp->shared = twin >= 0;
+            if (gp->shared) {
+                gp->vao = m->prims[twin].vao;
+                gp->vbo = m->prims[twin].vbo;
+                gp->ebo = m->prims[twin].ebo;
+                m->shared_prims++;
+            } else {
+                upload_geometry(&gp->vao, &gp->vbo, &gp->ebo, c->verts, c->vert_count, c->indices, c->index_count);
+            }
             m->triangle_count += c->index_count / 3;
         }
         mesh->primitive_count = m->prim_count - mesh->first_primitive;
@@ -410,15 +433,16 @@ bool model_load(Model *m, const char *path)
     free(mesh_of);
     free(linear);
     cgltf_free(d);
-    printf("[model] %s: %d nodes (%d batched into %d draws), %d meshes, %d materials, %d textures, %d triangles\n",
-           path, m->node_count, m->batched_nodes, m->batch_count, m->mesh_count, m->material_count,
-           m->texture_count, m->triangle_count);
+    printf("[model] %s: %d nodes (%d batched into %d draws), %d meshes (%d primitives share geometry), %d materials, "
+           "%d textures, %d triangles\n", path, m->node_count, m->batched_nodes, m->batch_count, m->mesh_count,
+           m->shared_prims, m->material_count, m->texture_count, m->triangle_count);
     return true;
 }
 
 void model_free(Model *m)
 {
     for (int i = 0; i < m->prim_count; ++i) {
+        if (m->prims[i].shared) continue; /* feature 14: freed with the primitive that owns them */
         glDeleteVertexArrays(1, &m->prims[i].vao);
         glDeleteBuffers(1, &m->prims[i].vbo);
         glDeleteBuffers(1, &m->prims[i].ebo);

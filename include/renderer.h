@@ -16,6 +16,9 @@
  *   (feature 10) passes 2-6 except the on-top lines render into the off-screen
  *   multisampled HDR target of post.h; renderer_composite() then tone-maps it into
  *   the window viewport and draws the on-top lines.
+ *   (feature 14) animated nodes and product instances come from per-pass draw lists
+ *   (draw_list.h): culled against the camera frustum or the light box and drawn
+ *   instanced, one call per group of identical geometry, material and overrides.
  */
 
 #include <stdbool.h>
