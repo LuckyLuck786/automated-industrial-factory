@@ -18,7 +18,7 @@
 #define GLASS_MATERIAL "M_SkylightGlass"
 #define SHADOW_TEXTURE_UNIT 2           /* cascade 1, as bound by the factory program */
 #define ROOF_TEXTURE_UNIT 4             /* roof occluder map (units 0-3, 5-7 are taken) */
-#define NOISE_TEXTURE_UNIT 6            /* dust noise lattice (unit 6 is otherwise free) */
+#define NOISE_TEXTURE_UNIT 8            /* dust noise lattice (units 0-7 are used by other passes) */
 #define NOISE_SIZE 32                   /* lattice cells per side; must match shafts.frag */
 #define NOISE_SEED 0x9E3779B9u          /* fixed seed: the same dust every run */
 #define CUBE_VERTS 36

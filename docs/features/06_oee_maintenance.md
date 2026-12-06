@@ -47,7 +47,7 @@ Wear and sensors (per asset, see the table in `src/maintenance.c`):
 - `include/oee.h`, `src/oee.c`: OEE bookkeeping, `DigitalTwin` (the single field `Simulation.twin`).
 - `include/maintenance.h`, `src/maintenance.c`: assets, wear, sensors, fit, RUL, work orders.
 - `src/ui_oee.c`: dashboard page. `tests/test_oee.c`: unit tests.
-- Shared hooks: `simulation.h` (include, `MACHINE_MAINTENANCE`, `twin` field, `sim_random`); `simulation.c` (`sim_reset`: `oee_reset`, `maint_reset`; `sim_step`: `maint_step`, CNC and sorter gating, `oee_step`; `schedule_robots` and `update_robots`: halted checks; `update_status`: `maint_apply_status`; state name); colour cases for `MACHINE_MAINTENANCE` in `application.c`, `dashboard.c`, `ui_asrs.c`, `factory_scene.c`; selftest OEE line and screenshot `12_dashboard_oee` in `application.c`; `CMakeLists.txt`.
+- Shared hooks: `simulation.h` (include, `MACHINE_MAINTENANCE`, `twin` field, `sim_random`); `simulation.c` (`sim_reset`: `oee_reset`, `maint_reset`; `sim_step`: `maint_step`, CNC and sorter gating, `oee_step`; `schedule_robots` and `update_robots`: halted checks; `update_status`: `maint_apply_status`; state name); colour cases for `MACHINE_MAINTENANCE` in `application.c`, `dashboard.c`, `ui_asrs.c`, `factory_scene.c`; selftest OEE line and screenshot `14_dashboard_oee` in `application.c`; `CMakeLists.txt`.
 
 ## Interfaces for other features
 
@@ -66,7 +66,7 @@ Dashboard (key 4), tab "OEE AND MAINTENANCE". Buttons "SINCE RESET" and "LAST 10
 
     ctest --test-dir build --output-on-failure      # test_oee: 83 checks
     ./build/factory --selftest 900
-    ./build/factory --screenshots                   # screenshots/12_dashboard_oee.png
+    ./build/factory --screenshots                   # screenshots/14_dashboard_oee.png
 
 ## Measured results (900 s selftest, seed 20261129)
 

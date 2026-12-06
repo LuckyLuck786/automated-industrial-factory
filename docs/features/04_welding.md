@@ -76,7 +76,7 @@ Here `A = WELD_WEAVE_AMPLITUDE = 3 mm`, `f = WELD_WEAVE_FREQUENCY = 1.5 Hz` and 
 - `factory_scene.h/.c`: `WeldingNodes weld`, zone, bind, layout and apply calls.
 - `renderer.h/.c`: `effect_fn`/`effect_ctx` called after the beams in the HDR blend pass.
 - `lighting.h/.c`: `lighting_set_extra_light`. The arc takes the last point-light slot.
-- `application.h/.c`: `WeldingView`, init/frame/submit/shutdown calls, Production panel, selftest line, screenshot `12_production_welding`.
+- `application.h/.c`: `WeldingView`, init/frame/submit/shutdown calls, Production panel, selftest line, screenshot `13_production_welding`.
 - `robot_generator.py`: `tool="torch"`.
 - `factory_generator.py`: one `build_welding` call.
 - `layout.py`: section at the end. `materials.py`: 6 materials at the end.
@@ -115,7 +115,7 @@ No new keys.
 ```bash
 ctest --test-dir build --output-on-failure         # test_welding
 ./build/factory --selftest 900                     # Robot03 line, 0 collisions
-./build/factory --screenshots                      # screenshots/12_production_welding.png
+./build/factory --screenshots                      # screenshots/13_production_welding.png
 ```
 
 ## Measured results
@@ -131,7 +131,7 @@ ctest --test-dir build --output-on-failure         # test_welding
 - The workpiece is not a collision obstacle for Robot03, because the torch must touch it.
 - Sparks bounce on three horizontal planes only (floor, deck, robot-side frame top).
 - `sim_reset` clears `external_pickup`. The integrator must set it again after a reset.
-- The welding cell adds 11 obstacle-flagged nodes to the global layout (55 of `SIM_MAX_OBSTACLES` = 64 now used). `scene_build_layout` silently stops at 64.
+- The welding cell adds 11 obstacle-flagged nodes to the global layout (the limit `SIM_MAX_OBSTACLES` is now 128; overflow stops start-up with a message).
 
 ## Viva questions
 

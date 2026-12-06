@@ -143,7 +143,7 @@ the sun's elevation and azimuth.
 ```
 ctest --test-dir build --output-on-failure      # test_daylight: 75 checks
 ./build/factory --selftest 900                  # unchanged simulation
-./build/factory --screenshots                   # 18_cinematic_sunset.png is 18:30
+./build/factory --screenshots                   # 19_cinematic_sunset.png is 18:30
 ```
 
 Then on the Depth/Light page: drag the time to 18:30 and 23:00, press Play, toggle

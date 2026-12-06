@@ -408,7 +408,7 @@ GitHub Actions runs four jobs on every push and pull request to `main`: Linux (G
 
 ### 20.4 Rendering performance
 
-Rendering on an Apple M2 at 2880 x 1552 pixels with 4x MSAA, measured with `factory --bench` (five fixed views, vsync off, median of three runs). These figures were measured before the advanced features were merged; the frame now also renders cascade 0, the SSAO prepass and the post chain, and is to be re-measured after the batching work.
+Rendering on an Apple M2 at 2880 x 1552 pixels with 4x MSAA, measured with `factory --bench` (five fixed views, vsync off, median of three runs). The first table was measured before the advanced features were merged; the second with all 13 features.
 
 | Version | Frame time | Frame rate | GPU time | Triangles per frame |
 |---|---|---|---|---|
@@ -416,6 +416,19 @@ Rendering on an Apple M2 at 2880 x 1552 pixels with 4x MSAA, measured with `fact
 | After optimisation | 13.43 ms | 74 fps | 8.4 ms | 334,000 |
 
 The five changes, each measured on its own: cached static shadow casters (triangles per frame almost halved), the lamp loop skipping lamps that cannot contribute, a 16-bit shadow map, a `discard`-free shader for opaque materials (tile-based GPUs can then skip hidden fragments), and drawing the shadow map before the window is cleared (switching render targets mid-frame made the GPU store and reload the 4x multisampled colour and depth buffers). Output is unchanged. Turning MSAA off would give about 104 fps (9.6 ms) at the cost of jagged edges.
+
+With all 13 features (cascade 0, SSAO prepass, light shafts, HDR post chain, about 2.6 times the moving parts), the frame first fell to 38.2 ms (26.2 fps) with 2,340-2,600 draw calls. Instanced drawing of identical moving parts and view-frustum culling (docs/features/14_render_batching.md) brought it to:
+
+| View | Frame rate | Draw calls |
+|---|---|---|
+| Overview | 33.6 fps | 734 |
+| Production (CNC) | 30.8 fps | 652 |
+| Robot lab | 37.4 fps | 639 |
+| Dashboard | 91.0 fps | 740 |
+| Cinematic | 39.0 fps | 574 |
+| Mean | 39.8 fps (25.1 ms) | |
+
+Light shafts, bloom and floor reflections together cost about 5.5 ms and can be switched off on the Algorithms page.
 
 ## 21. Limitations
 

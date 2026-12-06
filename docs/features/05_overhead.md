@@ -57,7 +57,7 @@ The carrier with the smallest w is never limited. All a_j >= min w, because each
   - `simulation.h`: `FactoryLayout.overhead`, `Simulation.overhead`.
   - `simulation.c`: `sim_reset` calls `overhead_init`, and `sim_step` calls `overhead_step`.
   - `factory_scene.h/.c`: `OverheadNodes`, the zone, bind, layout and apply calls.
-  - `application.c`: the panel, screenshot `12_production_finishing`, and the self-test line and conservation check.
+  - `application.c`: the panel, screenshot `15_production_finishing`, and the self-test line and conservation check.
   - `factory_generator.py`: `build_overhead`.
   - `CMakeLists.txt`.
 
@@ -101,7 +101,7 @@ No new keys. On the Production screen, select "Finishing Line". The panel shows:
 ```
 ctest --test-dir build --output-on-failure      # test_overhead: 76 checks
 ./build/factory --selftest 900                    # Overhead line and conservation in the PASS condition
-./build/factory --screenshots                     # 12_production_finishing.png
+./build/factory --screenshots                     # 15_production_finishing.png
 ```
 
 ## Measured results

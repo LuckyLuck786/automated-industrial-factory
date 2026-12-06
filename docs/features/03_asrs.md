@@ -76,7 +76,7 @@ ctest --test-dir build --output-on-failure     # test_asrs: 790 checks
 - One bin per slot; no SKUs. Inbound bins appear at the lane entry (no forklift or AGV delivery yet).
 - The crane runs near capacity while replenishing, so stock stays near the reorder point rather than cycling to S.
 - Each stored bin is its own draw call (nodes toggled visible).
-- `SIM_MAX_OBSTACLES` (64) and `SCENE_MAX_ZONES` (16) cap silently; the merge must keep totals under both.
+- `SIM_MAX_OBSTACLES` (now 128) and `SCENE_MAX_ZONES` (now 24) limit the layout; obstacle overflow stops start-up with a message, zone overflow prints one and drops the zone.
 
 ## Viva questions
 

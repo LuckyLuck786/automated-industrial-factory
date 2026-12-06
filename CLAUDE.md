@@ -66,11 +66,10 @@ ctest --test-dir build --output-on-failure
 
 ## Performance
 
-The numbers in this section are to be re-measured after the batching work.
-
 - Measure before optimising: `./build/factory --bench`. Single runs vary 10-20% on this Mac; compare A/B over 3 alternating runs and use medians.
-- Last known good (M2, 2880x1552, 4x MSAA): mean frame 13.4 ms (74 fps), GPU 8.4 ms, about 900 draws and 334k triangles per frame. Before optimisation: 17.7 ms, GPU 14.7 ms.
-- The frame is GPU-bound: the CPU mostly waits in the Metal driver for the GPU.
+- Last known good, all 13 features (M2, 2880x1552, 4x MSAA): mean frame 25.1 ms (39.8 fps), GPU 26.9 ms, 574-740 draws and about 800k triangles per frame. Before instancing and culling (docs/features/14_render_batching.md): 38.2 ms (26.2 fps), 2,340-2,600 draws. Before the 13 features: 13.4 ms (74 fps), about 900 draws.
+- Effect costs measured by switching them off: SSAO about 10 ms before batching; light shafts, bloom and floor reflections together about 5.5 ms. All default on; toggles on the Algorithms Depth/Light page.
+- The frame is now GPU-bound by scene shading at 4x MSAA in the HDR target. Apple's tile-based GPU shades the scene when the HDR pass ends, so the bench "blend" column includes most scene fragment work.
 - Keep the shadow pass (`renderer_draw_shadows`) before the window clear and nothing switching framebuffers until the UI is drawn; a split render pass costs about 2 ms.
 - MSAA 4x costs about 4 ms per frame; it stays on for edge quality.
 
@@ -105,7 +104,7 @@ Writes `blender/exports/*.glb`, `manifest.json`, `blender/factory_scene.blend`, 
 - Errors fail loudly (message plus non-zero exit); no silent fallbacks.
 - UI follows the global UI standards: SCADA palette in `src/ui.c`, borders not shadows, no coloured left stripe, no hover effects, DejaVu fonts only.
 - Render order in `frame()` (`src/application.c`): `renderer_draw_shadows` (cascade 1 with its static cache and the roof occluder map, then cascade 0), `renderer_draw_ssao` (prepass, SSAO, blur), `video_wall_update` (render-to-texture), `heatmap_render_update` (texture upload), `renderer_draw` (HDR scene target, then resolve, SSR and bloom), window clear, `renderer_composite`, UI. Nothing may switch framebuffers between the window clear and the end of the UI; new off-screen work goes before the clear.
-- Texture units: 0 base colour, 1 emissive (also the video-wall and andon override), 2 shadow cascade 1, 3 heat-map grid, 4 roof occluder map (light shafts), 5 normal map, 6 cascade 0 (factory program) and the 3D dust-noise texture (light-shaft program), 7 SSAO result. The SSAO and post passes bind units 0 to 2 for their own programs.
+- Texture units: 0 base colour, 1 emissive (also the video-wall and andon override), 2 shadow cascade 1, 3 heat-map grid, 4 roof occluder map (light shafts), 5 normal map, 6 cascade 0, 7 SSAO result, 8 3D dust-noise texture (light shafts). The SSAO and post passes bind units 0 to 2 for their own programs.
 - Screenshot plan (`update_capture` in `src/application.c`): `zone_station` >= 0 selects a station; special codes -1 none, -2 Robot Lab demo move, -3 AS/RS, -4 Energy page with heat map, -5 welding close view, -6 Orders page, -7 sunset at 18:30, -8 video wall or andon camera (`algo` holds the `VwTarget`), -9 OEE page, -10 finishing line. Use -11 for the next one.
 - Limits: `SIM_MAX_OBSTACLES` 128 (64 used); overflow stops start-up with a message. `SCENE_MAX_ZONES` 24 (16 used); overflow prints a message and drops the zone.
 - A new `MachineState` needs a case in every state switch: `state_color` (`application.c`), `dashboard.c`, `ui_asrs.c`, the lamp colour in `factory_scene.c`, the downtime reason in `oee.c`, `andon_state` in `videowall_layout.c`, and a name in `MACHINE_NAMES` (`simulation.c`).
