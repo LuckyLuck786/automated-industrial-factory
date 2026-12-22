@@ -317,6 +317,14 @@ void sim_reset(Simulation *s)
     sim_log(s, EVENT_INFO, "System reset: seed %u, conveyor %.2f m/s", settings.seed, settings.conveyor_speed);
     const float agv_battery[AGV_COUNT] = AGV_INITIAL_BATTERY;
     if (!agv_fleet_reset(&s->agv, &L->agv_map, agv_battery)) sim_log(s, EVENT_ALARM, "AGV fleet disabled: invalid roadmap");
+    LoaderLayout loader = L->loader;
+    loader.present = loader.present && s->agv.active && L->asrs.present; /* totes come from the AS/RS by AGV */
+    loader_reset(&s->loader, &loader);
+    if (loader.present) {
+        s->asrs.external_pickup = true;
+        agv_manage_stand(&s->agv, LOADER_TOTE_CASTINGS);
+        agv_set_raw_source_point(&s->agv, L->asrs.out_end);
+    }
 }
 
 static void update_alarms(Simulation *s);
@@ -369,30 +377,186 @@ void sim_command(Simulation *s, SimCommand cmd)
 /* Spawner and conveyors                                                */
 /* ------------------------------------------------------------------ */
 
-static void update_spawner(Simulation *s, float dt)
+/* True when the next raw part may start its way onto C1. */
+static bool release_due(const Simulation *s)
 {
-    s->spawn_timer += dt;
-    if (s->spawn_timer < s->settings.spawn_interval) return;
-    if (sim_conveyor_count(s, CONV_C1) >= INFEED_MAX_QUEUE) return;
-    float s0 = 0.5f * s->layout.product_size.x + 0.05f;
-    if (!entry_clear(s, CONV_C1, s0)) return;
+    if (s->spawn_timer < s->settings.spawn_interval) return false;
+    if (sim_conveyor_count(s, CONV_C1) >= INFEED_MAX_QUEUE) return false;
+    return entry_clear(s, CONV_C1, 0.5f * s->layout.product_size.x + 0.05f);
+}
+
+/* Creates the raw part of the next scheduled order; -1 if no order needs one. */
+static int release_product(Simulation *s)
+{
     int order = orders_next_release(&s->orders);
-    if (order < 0) return; /* no open order needs a part */
+    if (order < 0) return -1;
     int i = alloc_product(s);
-    if (i < 0) return;
+    if (i < 0) return -1;
     Product *p = &s->products[i];
     int id = s->next_id++;
     const Variant *v = variant_get(s->orders.book[order].variant);
     product_init(p, id, v->housing, s->time);
     orders_on_release(&s->orders, order, i, s->time);
-    p->holder = HOLDER_CONVEYOR;
-    p->holder_index = CONV_C1;
-    p->s = s0;
-    p->transform = conveyor_product_transform(&s->conveyors[CONV_C1], p->s);
     s->counters.spawned++;
     s->spawn_timer = 0.0f;
     sim_log(s, EVENT_INFO, "%s %s for order %d released from raw storage", pid(p), v->sku, s->orders.book[order].id);
+    return i;
+}
+
+static void put_on_infeed(Simulation *s, int i)
+{
+    Product *p = &s->products[i];
+    p->holder = HOLDER_CONVEYOR;
+    p->holder_index = CONV_C1;
+    p->s = 0.5f * s->layout.product_size.x + 0.05f;
+    p->transform = conveyor_product_transform(&s->conveyors[CONV_C1], p->s);
+}
+
+/* Without a loader (unit-test fixtures) parts appear at the start of C1. */
+static void update_spawner(Simulation *s, float dt)
+{
+    s->spawn_timer += dt;
+    if (s->loader.layout.present || !release_due(s)) return;
+    int i = release_product(s);
+    if (i < 0) return;
+    put_on_infeed(s, i);
     agv_request_raw_run(&s->agv);
+}
+
+/* ------------------------------------------------------------------ */
+/* Infeed loader: tote on the drop stand -> C1                          */
+/* ------------------------------------------------------------------ */
+
+#define EMPTY_TOTE_NEST 0.17f /* height added by each nested empty tote */
+
+static Vec3 casting_top(const Simulation *s, const AgvLoadItem *tote, int k)
+{
+    Vec3 p = mat4_get_translation(agv_casting_pose(tote, k, s->layout.product_size));
+    p.y += s->loader.layout.casting_top;
+    return p;
+}
+
+static Vec3 tote_floor(const AgvLoadItem *tote)
+{
+    Vec3 p = mat4_get_translation(tote->pose);
+    p.y += AGV_BIN_FLOOR;
+    return p;
+}
+
+static void loader_next(Simulation *s)
+{
+    InfeedLoader *l = &s->loader;
+    if (l->stand_item < 0 && s->agv.drop_bin >= 0) {
+        l->stand_item = s->agv.drop_bin;
+        l->castings = s->agv.bins[l->stand_item].castings;
+        l->requested = false;
+    }
+    if (l->stand_item < 0) {
+        l->phase = LOADER_WAIT_TOTE;
+        return;
+    }
+    const AgvLoadItem *tote = &s->agv.bins[l->stand_item];
+    if (l->castings > 0)
+        loader_move(l, LOADER_TO_PART, casting_top(s, tote, l->castings - 1), LOADER_EMPTY_MOVE_TIME, 0.0f);
+    else if (l->stack_count < LOADER_STACK_MAX)
+        loader_move(l, LOADER_TO_TOTE, tote_floor(tote), LOADER_EMPTY_MOVE_TIME, 0.0f);
+    else
+        l->phase = LOADER_WAIT_TOTE; /* stack full: wait until it is collected */
+}
+
+static void order_next_tote(Simulation *s)
+{
+    InfeedLoader *l = &s->loader;
+    if (l->requested || l->castings > LOADER_REORDER_AT) return;
+    l->requested = true;
+    asrs_request_retrieval(&s->asrs);
+    agv_request_raw_run(&s->agv);
+}
+
+static void update_loader(Simulation *s, float dt)
+{
+    InfeedLoader *l = &s->loader;
+    if (!l->layout.present) return;
+    if (l->stack_count == LOADER_STACK_MAX && (l->stack_timer += dt) >= LOADER_CLEAR_TIME) {
+        for (int i = 0; i < l->stack_count; ++i) agv_free_bin(&s->agv, l->stack_item[i]);
+        l->stack_count = 0;
+        sim_log(s, EVENT_INFO, "Empty totes collected from the infeed loader");
+    }
+    bool done = loader_step(l, dt);
+    const Conveyor *c1 = &s->conveyors[CONV_C1];
+    switch (l->phase) {
+    case LOADER_WAIT_TOTE:
+        if (l->stand_item >= 0 || s->agv.drop_bin >= 0) loader_next(s);
+        break;
+    case LOADER_TO_PART:
+        if (done) l->phase = LOADER_READY;
+        break;
+    case LOADER_READY:
+        if (!release_due(s) || (l->product = release_product(s)) < 0) break;
+        l->castings--;
+        s->agv.bins[l->stand_item].castings = l->castings;
+        s->products[l->product].holder = HOLDER_LOADER;
+        s->products[l->product].transform =
+            agv_casting_pose(&s->agv.bins[l->stand_item], l->castings, s->layout.product_size);
+        loader_dwell(l, LOADER_GRIP_PART, LOADER_GRIP_TIME);
+        order_next_tote(s);
+        break;
+    case LOADER_GRIP_PART: {
+        if (!done) break;
+        Vec3 to = conveyor_point(c1, 0.5f * s->layout.product_size.x + 0.05f);
+        to.y += l->layout.casting_top;
+        loader_move(l, LOADER_CARRY_PART, to, LOADER_PART_MOVE_TIME, c1->running ? c1->speed : 0.0f);
+        break;
+    }
+    case LOADER_CARRY_PART: {
+        /* Origin at the bottom centre: the casting hangs under the tool face. */
+        Mat4 *m = &s->products[l->product].transform;
+        m->m[12] = l->tool.x;
+        m->m[13] = l->tool.y - l->layout.casting_top;
+        m->m[14] = l->tool.z;
+        if (!done) break;
+        put_on_infeed(s, l->product);
+        l->product = -1;
+        l->parts_loaded++;
+        /* Magnet off while the tool keeps pace with the belt. */
+        l->from = l->tool;
+        loader_dwell(l, LOADER_RELEASE_PART, 0.0f);
+        break;
+    }
+    case LOADER_RELEASE_PART:
+        loader_next(s);
+        break;
+    case LOADER_TO_TOTE:
+        if (done) loader_dwell(l, LOADER_GRIP_TOTE, LOADER_GRIP_TIME);
+        break;
+    case LOADER_GRIP_TOTE: {
+        if (!done) break;
+        Vec3 to = l->layout.stack;
+        to.y += (float)l->stack_count * EMPTY_TOTE_NEST + AGV_BIN_FLOOR;
+        loader_move(l, LOADER_CARRY_TOTE, to, LOADER_TOTE_MOVE_TIME, 0.0f);
+        agv_take_stand_bin(&s->agv);
+        break;
+    }
+    case LOADER_CARRY_TOTE: {
+        Mat4 *m = &s->agv.bins[l->stand_item].pose;
+        m->m[12] = l->tool.x;
+        m->m[13] = l->tool.y - AGV_BIN_FLOOR;
+        m->m[14] = l->tool.z;
+        if (!done) break;
+        l->stack_item[l->stack_count++] = l->stand_item;
+        l->stack_timer = 0.0f;
+        l->stand_item = -1;
+        l->totes_emptied++;
+        loader_dwell(l, LOADER_RELEASE_TOTE, LOADER_GRIP_TIME);
+        break;
+    }
+    case LOADER_RELEASE_TOTE:
+        if (done) loader_move(l, LOADER_TO_REST, l->layout.tool_rest, LOADER_EMPTY_MOVE_TIME, 0.0f);
+        break;
+    case LOADER_TO_REST:
+        if (done) loader_next(s);
+        break;
+    }
 }
 
 static void update_conveyors(Simulation *s, float dt)
@@ -1076,6 +1240,8 @@ static void update_status(Simulation *s, float dt)
     int queue = sim_conveyor_count(s, CONV_C1);
     if (queue >= INFEED_MAX_QUEUE) set_status(&S[STATION_RAW_STORAGE], MACHINE_WAITING, "Infeed full (%d parts)", queue);
     else if (orders_next_release(&s->orders) < 0) set_status(&S[STATION_RAW_STORAGE], MACHINE_IDLE, "No open orders");
+    else if (s->loader.layout.present && s->loader.stand_item < 0)
+        set_status(&S[STATION_RAW_STORAGE], MACHINE_WAITING, "Waiting for a tote");
     else set_status(&S[STATION_RAW_STORAGE], MACHINE_WORKING, "Next release in %.0f s",
                     fmaxf(0.0f, s->settings.spawn_interval - s->spawn_timer));
 
@@ -1188,7 +1354,8 @@ void sim_step(Simulation *s, float dt)
         int released = s->counters.spawned;
         orders_sim_step(s);
         update_spawner(s, dt);
-        if (s->counters.spawned > released) asrs_request_retrieval(&s->asrs);
+        update_loader(s, dt);
+        if (!s->loader.layout.present && s->counters.spawned > released) asrs_request_retrieval(&s->asrs);
         asrs_step(&s->asrs, dt);
         welding_step(&s->welding, dt);
         if (!s->overhead.auto_feed && welding_frame_ready(&s->welding) && overhead_load_station_free(&s->overhead) &&

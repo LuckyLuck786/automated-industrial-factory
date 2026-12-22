@@ -36,7 +36,8 @@
 #define AGV_MAX_PIECES 48
 #define AGV_NAME_MAX 24
 #define AGV_PALLET_POOL 6
-#define AGV_BIN_POOL 4
+#define AGV_BIN_POOL 6
+#define AGV_BIN_FLOOR 0.08f           /* tray plus tote floor, under the castings */
 #define AGV_FG_BUFFER_SLOTS 2
 #define AGV_MAX_EXTERNAL 32
 #define AGV_RAW_QUEUE_MAX 3
@@ -56,6 +57,7 @@
 #define AGV_WARN_FIELD 1.5f          /* m ahead of the bumper: slow down */
 #define AGV_WARN_FACTOR 0.3f         /* speed fraction inside the warning field */
 #define AGV_FIELD_MARGIN 0.1f        /* m added to the half width of the fields */
+#define AGV_ROLL_ON_TIME 2.6f        /* s a tote takes to roll from the AS/RS lane onto the deck */
 #define AGV_LIFT_TIME 1.5f           /* s to raise or lower the deck */
 #define AGV_MIN_LANE 1.75f           /* m: shortest lane (adjacent stopped AGVs never touch) */
 #define AGV_DOCK_TOLERANCE 0.05f     /* m: end-on docking gap counted as touching the machine */
@@ -190,6 +192,7 @@ typedef struct {
     AgvPoolState state;
     Mat4 pose;   /* bottom centre */
     int cartons;
+    int castings; /* raw castings drawn in a tote */
     int agv;     /* carrier when CARRIED */
     int slot;    /* buffer slot */
     double placed_at;
@@ -228,6 +231,10 @@ typedef struct AgvFleet {
     int drop_bin;            /* bin on the C1 drop stand, -1 none */
     bool raw_gated;          /* raw picks wait for a bin from the AS/RS */
     bool raw_source_ready;   /* an outbound bin waits at the P&D */
+    bool stand_managed;      /* the infeed loader empties the drop stand: wait until it is clear */
+    int bin_castings;        /* castings in a full tote */
+    Vec3 raw_source;         /* tote position at the AS/RS lane end */
+    bool raw_roll_on;        /* animate the roll from raw_source onto the deck */
     int raw_taken;           /* bins lifted since agv_take_raw_pickups() */
     AgvLoadItem bins[AGV_BIN_POOL];
 
@@ -240,6 +247,13 @@ typedef struct AgvFleet {
     AgvEvent events[AGV_EVENT_CAPACITY];
     int event_count;
 } AgvFleet;
+
+/* ---- infeed loader handoff ---- */
+void agv_manage_stand(AgvFleet *f, int castings_per_bin); /* also puts a first full tote on the stand */
+void agv_set_raw_source_point(AgvFleet *f, Vec3 p);
+int agv_take_stand_bin(AgvFleet *f);              /* pool index; clears the stand for the next tote */
+void agv_free_bin(AgvFleet *f, int item);
+Mat4 agv_casting_pose(const AgvLoadItem *bin, int k, Vec3 casting_size); /* bottom centre of casting k */
 
 /* ---- roadmap construction and checks ---- */
 void agv_roadmap_clear(AgvRoadmap *m);

@@ -128,6 +128,10 @@ bool scene_load(FactoryScene *s, const char *root)
         snprintf(name, sizeof(name), "Robot%02d_StatusLamp", r + 1);
         s->robot_lamp[r] = require(s, name, &ok);
     }
+    s->loader.carriage = require(s, "Loader_Carriage", &ok);
+    s->loader.head = require(s, "Loader_Head", &ok);
+    s->loader.stage = require(s, "Loader_Stage", &ok);
+    s->loader.tool = require(s, "Loader_Tool", &ok);
     s->cnc_door = require(s, "CNC01_Door", &ok);
     s->cnc_head = require(s, "CNC01_SpindleHead", &ok);
     s->cnc_spindle = require(s, "CNC01_Spindle", &ok);
@@ -200,6 +204,7 @@ bool scene_load(FactoryScene *s, const char *root)
     add_zone(s, AGV_ZONE_NAME, -1, AGV_ZONE_PREFIX, NULL);
     ok = worker_rig_bind(&s->worker_rig, &s->models[MODEL_MACHINES]) && ok;
     add_zone(s, ASRS_ZONE_NAME, -1, ASRS_ZONE_PREFIX, "Label_ASRS");
+    add_zone(s, "Infeed Loader", -1, LOADER_ZONE_PREFIX, NULL);
     if (!asrs_scene_bind(s)) ok = false;
     add_zone(s, WELD_ZONE_NAME, -1, WELD_ZONE_PREFIX, "Label_Welding");
     if (!welding_scene_bind(s)) ok = false;
@@ -307,6 +312,10 @@ bool scene_build_layout(const FactoryScene *s, FactoryLayout *L)
     }
     L->has_link_boxes = true;
     if (!asrs_scene_layout(s, &L->asrs)) ok = false;
+    L->loader.tool_rest = marker_or_fail(s, "Spot_Loader_Tool", &ok);
+    L->loader.stack = marker_or_fail(s, "Spot_Loader_Stack", &ok);
+    L->loader.casting_top = mesh_size(&s->models[MODEL_PRODUCTS], "Product_Raw").y;
+    L->loader.present = ok;
     if (!welding_scene_layout(s, &L->welding)) ok = false;
     if (!overhead_scene_layout(s, &L->overhead)) ok = false;
 
@@ -373,6 +382,22 @@ static void set_lamp(FactoryScene *s, NodeRef r, MachineState st, float time)
     scene_state_color(st, time, n->emissive);
 }
 
+static void slide(FactoryScene *s, NodeRef r, float x, float y, float z)
+{
+    ModelNode *n = &s->models[r.model].nodes[r.node];
+    n->local = mat4_multiply(n->rest_local, transform_translation(x, y, z));
+}
+
+static void apply_loader(FactoryScene *s, const InfeedLoader *l)
+{
+    if (!l->layout.present) return;
+    Vec3 d = vec3_sub(l->tool, l->layout.tool_rest);
+    slide(s, s->loader.carriage, 0, 0, d.z);
+    slide(s, s->loader.head, d.x, 0, 0);
+    slide(s, s->loader.stage, 0, 0.5f * d.y, 0); /* two telescopic stages share the stroke */
+    slide(s, s->loader.tool, 0, 0.5f * d.y, 0);
+}
+
 void scene_apply(FactoryScene *s, const Simulation *sim, float time)
 {
     for (int r = 0; r < ROBOT_COUNT; ++r) {
@@ -404,6 +429,7 @@ void scene_apply(FactoryScene *s, const Simulation *sim, float time)
     set_lamp(s, s->control_lamp, overall, time);
     agv_scene_apply(s, sim, time);
     asrs_scene_apply(s, sim, time);
+    apply_loader(s, &sim->loader);
     welding_scene_apply(s, sim, time);
     overhead_scene_apply(s, sim);
 

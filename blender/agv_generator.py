@@ -26,7 +26,7 @@ from layout import (AGV_COUNT, AGV_DECK_TOP, AGV_DOCKS, AGV_FG_BUFFER, AGV_LIFT,
                     AGV_SIZE, AGV_STAND_TOP, AGV_STANDS_ALONG_X, ASRS_BIN)
 
 PALLET_POOL = 6
-BIN_POOL = 4
+BIN_POOL = 6  # stand, carried and nested empties; must match AGV_BIN_POOL
 RAIL_OFFSET = 0.53        # rail centre from the stand axis (AGV half width 0.45 + clearance)
 RAIL_SIZE = (0.07, 0.06)  # rail width, depth
 STAND_LENGTH = 1.0        # along the AGV heading
@@ -35,6 +35,7 @@ GUIDE_Z = 0.004
 CHASSIS_BOTTOM = 0.03
 DOCK_CABINET_GAP = 0.85   # AGV centre to the charger cabinet face
 BIN_SIZE = (1.2, 0.8, 0.05)  # transfer tray under the AS/RS tote
+BIN_FLOOR = 0.03             # tote floor thickness; tray + floor must match AGV_BIN_FLOOR
 
 
 def _node(name):
@@ -95,14 +96,16 @@ def pallet_load_mesh(M, key):
 
 
 def bin_mesh(M, key):
-    """Transfer tray that spans the stand rails, carrying one AS/RS tote of raw castings."""
+    """Transfer tray that spans the stand rails, carrying one open AS/RS tote. The C side draws the castings."""
     L, W, H = BIN_SIZE
     tw, td, th = ASRS_BIN
     b = MeshBuilder()
     b.box_minmax((-L / 2, -W / 2, 0.0), (L / 2, W / 2, H), M["galvanised"])
-    b.box_minmax((-tw / 2, -td / 2, H), (tw / 2, td / 2, H + th), M["tote_blue"], 0.01)
-    for iy in range(2):
-        b.box((0, -0.18 + iy * 0.36, H + th + 0.05), (0.3, 0.24, 0.1), M["cast_iron"], 0.01)
+    t = 0.025
+    b.box_minmax((-tw / 2, -td / 2, H), (tw / 2, td / 2, H + BIN_FLOOR), M["tote_blue"])
+    for s in (-1, 1):
+        b.box((s * (tw - t) / 2, 0, H + th / 2), (t, td, th), M["tote_blue"])
+        b.box((0, s * (td - t) / 2, H + th / 2), (tw, t, th), M["tote_blue"])
     return b.to_mesh(key)
 
 

@@ -200,6 +200,12 @@ void agv_scene_submit(const FactoryScene *s, const Simulation *sim, Renderer *r)
     if (!f->active) return;
     const Model *pm = &s->models[MODEL_PRODUCTS];
     float tint[4] = {1, 1, 1, 1};
+    for (int k = 0; k < AGV_BIN_POOL; ++k) {
+        const AgvLoadItem *it = &f->bins[k];
+        if (it->state == AGV_POOL_HIDDEN) continue;
+        for (int c = 0; c < it->castings; ++c)
+            renderer_submit(r, pm, s->mesh_raw, agv_casting_pose(it, c, sim->layout.product_size), tint, NULL, true);
+    }
     for (int k = 0; k < AGV_PALLET_POOL; ++k) {
         const AgvLoadItem *it = &f->pallets[k];
         if (it->state == AGV_POOL_HIDDEN || it->state == AGV_POOL_PALLETISER) continue; /* those cartons are products */

@@ -286,6 +286,20 @@ static void zone_info_panel(Application *app, Rect r, int zone)
         snprintf(buf, sizeof(buf), "%.0f %%", 100.0f * sim_utilisation(&app->sim, (StationId)z->station));
         kpi_line(ui, r.x + 12, y, r.w - 24, "Utilisation", buf, UI_TEXT);
         y += 26;
+    } else if (strcmp(z->prefix, LOADER_ZONE_PREFIX) == 0 && app->sim.loader.layout.present) {
+        const InfeedLoader *l = &app->sim.loader;
+        char buf[32];
+        ui_text(ui, r.x + 12, y, FONT_BOLD, UI_GREEN, loader_phase_name(l->phase));
+        y += 26;
+        snprintf(buf, sizeof(buf), "%d / %d", l->castings, LOADER_TOTE_CASTINGS);
+        kpi_line(ui, r.x + 12, y, r.w - 24, "Castings in tote", buf, UI_TEXT);
+        y += 20;
+        snprintf(buf, sizeof(buf), "%d", l->parts_loaded);
+        kpi_line(ui, r.x + 12, y, r.w - 24, "Loaded onto C1", buf, UI_TEXT);
+        y += 20;
+        snprintf(buf, sizeof(buf), "%d / %d", l->stack_count, LOADER_STACK_MAX);
+        kpi_line(ui, r.x + 12, y, r.w - 24, "Empty totes stacked", buf, UI_TEXT);
+        y += 26;
     } else {
         ui_text(ui, r.x + 12, y, FONT_BODY, UI_TEXT_DIM, "Facility zone (no automated state)");
         y += 26;
@@ -672,6 +686,7 @@ static void update_capture(Application *app, float dt)
         {SCREEN_PRODUCTION, -8, VW_TARGET_ANDON, "17_andon_board"},
         {SCREEN_DASHBOARD, -6, 0, "18_dashboard_orders"}, /* feature 08: orders, dispatch and changeovers */
         {SCREEN_CINEMATIC, -7, 0, "19_cinematic_sunset"}, /* feature 11: 18:30 */
+        {SCREEN_PRODUCTION, -11, 0, "20_infeed_loader"},
     };
     const int count = (int)(sizeof(plan) / sizeof(plan[0]));
     AutoCapture *c = &app->capture;
@@ -682,6 +697,11 @@ static void update_capture(Application *app, float dt)
         if (plan[c->index].zone_station == -5) { /* feature 04: close view of the welding cell */
             app->prod_zone = ui_welding_zone(&app->scene);
             if (app->prod_zone >= 0) camera_set_orbit(&app->camera, app->scene.zones[app->prod_zone].view);
+        }
+        if (plan[c->index].zone_station == -11) {
+            app->show_heatmap = false;
+            for (int i = 0; i < app->scene.zone_count; ++i)
+                if (strcmp(app->scene.zones[i].prefix, LOADER_ZONE_PREFIX) == 0) app->prod_zone = i;
         }
         if (plan[c->index].zone_station == -10) app->prod_zone = ui_overhead_zone(&app->scene);
         app->algo_page = plan[c->index].algo;
@@ -702,7 +722,11 @@ static void update_capture(Application *app, float dt)
         if (plan[c->index].zone_station == -7) { app->shot = 0; app->shot_time = 4.0f; app->show_heatmap = false; } /* feature 11 */
     }
     c->timer += dt;
-    if (c->timer > 2.2f) {
+    /* The loader shot waits for a casting in mid-air. */
+    const InfeedLoader *ld = &app->sim.loader;
+    bool hold = plan[c->index].zone_station == -11 && ld->layout.present &&
+                !(ld->phase == LOADER_CARRY_PART && ld->t > 0.5f * ld->duration);
+    if (c->timer > 2.2f && !hold) {
         save_screenshot(app, plan[c->index].name);
         c->timer = 0.0f;
         if (++c->index >= count) glfwSetWindowShouldClose(app->window, GLFW_TRUE);
@@ -870,6 +894,8 @@ static int selftest(Application *app, float seconds)
     printf("[selftest] AS/RS: %d cycles (%d dual), avg %.1f s, stock %d, requests %d, bins out %d\n", s->asrs.cycles,
            s->asrs.cycles_by_type[ASRS_CYCLE_DUAL], asrs_average_cycle_time(&s->asrs), asrs_stock(&s->asrs),
            s->asrs.requests, s->asrs.taken + s->asrs.expired);
+    printf("[selftest] Infeed loader: %d castings loaded, %d totes emptied, %d left in the tote\n",
+           s->loader.parts_loaded, s->loader.totes_emptied, s->loader.castings);
     printf("[selftest] AGV: pallets delivered %d, raw bins %d (AS/RS taken %d, expired %d), %.0f m driven, battery "
            "%.0f/%.0f/%.0f %%\n", s->agv.pallets_delivered, s->agv.raw_delivered, s->asrs.taken, s->asrs.expired,
            s->agv.distance_total, s->agv.agv[0].battery * 100.0f, s->agv.agv[1].battery * 100.0f,

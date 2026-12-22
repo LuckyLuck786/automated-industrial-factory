@@ -15,6 +15,7 @@
 
 #include "agv.h"
 #include "asrs.h"
+#include "loader.h"
 #include "welding.h"
 #include "overhead.h"
 #include "collision.h"
@@ -122,6 +123,7 @@ typedef struct FactoryLayout {
     AgvRoadmap agv_map; /* empty: no AGV fleet (palletiser exchanges pallets by itself) */
     WorkerLayout workers; /* walkway graph, schedules, cells and light curtains */
     AsrsLayout asrs; /* AS/RS high-bay store (present = false: none) */
+    LoaderLayout loader; /* infeed loader gantry (present = false: none) */
     AABB hall;          /* building floor extent: heat map grid (feature 7) */
     int high_bay_lamps; /* Lamp_* markers: lighting load of the energy model */
     WeldingLayout welding; /* feature 04: welding cell (present = false: none) */
@@ -233,6 +235,7 @@ typedef struct Simulation {
     AgvFleet agv;
     Workers workers; /* people on the floor and the robots' safety speed scale */
     Asrs asrs; /* high-bay store feeding raw bins (src/asrs.c) */
+    InfeedLoader loader; /* tote to C1 (src/loader.c) */
     EnergyMeter energy; /* electrical power and energy per asset (src/energy.c) */
     Heatmap heatmap;    /* floor traffic heat map (src/heatmap.c) */
     WeldingCell welding; /* feature 04: Robot03 welding cell (src/welding.c) */

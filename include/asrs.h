@@ -38,11 +38,13 @@
 #define ASRS_LIFT_AMAX 2.0f
 #define ASRS_FORK_VMAX 1.4f
 #define ASRS_FORK_AMAX 3.0f
+#define ASRS_JERK_TIME 0.30f       /* s over which acceleration builds up (S-curve) */
 #define ASRS_FORK_CLEARANCE 0.04f  /* forks pass this far below / above a bin seat */
 #define ASRS_POSITION_TOLERANCE 1e-4f
 
 /* P&D lanes and stock policy. */
 #define ASRS_LANE_SPEED 0.35f      /* m/s */
+#define ASRS_LANE_ACCEL 0.35f      /* m/s^2, soft start and stop of a bin */
 #define ASRS_BIN_PITCH 0.85f       /* minimum centre distance of bins on a lane */
 #define ASRS_PICKUP_TIMEOUT 8.0f   /* s an outbound bin waits before it is cleared (standalone) */
 #define ASRS_INITIAL_STOCK 60
@@ -83,6 +85,7 @@ typedef struct {
 
 typedef struct {
     float s[ASRS_LANE_CAPACITY]; /* distance from the lane start; index 0 is the front */
+    float v[ASRS_LANE_CAPACITY]; /* speed of each bin */
     int bin[ASRS_LANE_CAPACITY];
     int count;
     float length;
@@ -111,6 +114,7 @@ typedef struct Asrs {
     AsrsLane out_lane, in_lane;
     float out_wait;    /* s the front outbound bin has waited at the pick-up point */
 
+    bool external_pickup; /* AGVs collect the bins: no pick-up timeout */
     int pending_retrievals;
     bool replenishing;
     float inbound_timer;
@@ -127,6 +131,11 @@ typedef struct Asrs {
 float asrs_profile_time(float distance, float vmax, float amax);
 float asrs_profile_distance(float t, float distance, float vmax, float amax); /* covered at time t */
 float asrs_profile_velocity(float t, float distance, float vmax, float amax);
+
+/* S-curve: the trapezoidal move averaged over ASRS_JERK_TIME. Acceleration is
+ * continuous and the move takes ASRS_JERK_TIME longer. */
+float asrs_scurve_time(float distance, float vmax, float amax);
+float asrs_scurve_distance(float t, float distance, float vmax, float amax);
 
 int asrs_slot_index(int side, int bay, int level);
 void asrs_init(Asrs *a, const AsrsLayout *layout);

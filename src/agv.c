@@ -717,6 +717,9 @@ static float target_speed(const Agv *a, float cruise)
 /* Load pools                                                           */
 /* ------------------------------------------------------------------ */
 
+#define CASTINGS_PER_LAYER 4
+#define CASTING_GAP 0.012f /* between castings in a tote */
+
 static int free_item(AgvLoadItem *items, int n)
 {
     for (int i = 0; i < n; ++i)
@@ -841,6 +844,47 @@ void agv_request_raw_run(AgvFleet *f)
         return;
     }
     f->raw_pending++;
+}
+
+void agv_manage_stand(AgvFleet *f, int castings_per_bin)
+{
+    if (!f->active) return;
+    f->stand_managed = true;
+    f->bin_castings = castings_per_bin;
+    float heading = 0.0f;
+    for (int l = 0; l < f->map.lane_count; ++l)
+        if (f->map.lanes[l].to == f->n_raw_drop)
+            heading = heading_of(vec3_sub(f->map.nodes[f->n_raw_drop].pos, f->map.nodes[f->map.lanes[l].from].pos));
+    AgvLoadItem *it = &f->bins[0];
+    it->state = AGV_POOL_STAND;
+    it->castings = castings_per_bin;
+    it->pose = item_pose(f->map.nodes[f->n_raw_drop].pos, f->map.geom.stand_top, heading + 0.5f * MATH_PI);
+    f->drop_bin = 0;
+}
+
+void agv_set_raw_source_point(AgvFleet *f, Vec3 p)
+{
+    f->raw_source = p;
+    f->raw_roll_on = true;
+}
+
+int agv_take_stand_bin(AgvFleet *f)
+{
+    int b = f->drop_bin;
+    f->drop_bin = -1;
+    return b;
+}
+
+void agv_free_bin(AgvFleet *f, int item) { f->bins[item].state = AGV_POOL_HIDDEN; }
+
+/* 2 x 2 castings per layer; top layer has the highest indices. */
+Mat4 agv_casting_pose(const AgvLoadItem *bin, int k, Vec3 size)
+{
+    float across = 0.5f * (size.z + CASTING_GAP) * ((k & 1) ? 1.0f : -1.0f);
+    float along = 0.5f * (size.x + CASTING_GAP) * ((k & 2) ? 1.0f : -1.0f);
+    float y = AGV_BIN_FLOOR + (float)(k / CASTINGS_PER_LAYER) * size.y;
+    return mat4_multiply(bin->pose, mat4_multiply(transform_translation(across, y, along),
+                                                 transform_rotation_y(0.5f * MATH_PI)));
 }
 
 void agv_set_raw_source(AgvFleet *f, bool gated, bool bin_ready)
@@ -1033,6 +1077,7 @@ static bool do_action(AgvFleet *f, Agv *a, float dt)
             }
             f->bins[b].state = AGV_POOL_CARRIED;
             f->bins[b].agv = a->id;
+            f->bins[b].castings = f->bin_castings;
             a->load = AGV_LOAD_BIN;
             a->load_item = b;
             a->lift = 1.0f; /* the AS/RS lane rolls the bin onto the raised deck */
@@ -1045,7 +1090,15 @@ static bool do_action(AgvFleet *f, Agv *a, float dt)
     float u = ease_smoothstep(clampf(a->timer / AGV_LIFT_TIME, 0.0f, 1.0f));
     if (act != AGV_ACT_LIFT_BIN) a->lift = lifting ? u : 1.0f - u;
     update_carried_pose(f, a);
-    if (a->timer < AGV_LIFT_TIME) return false;
+    if (act == AGV_ACT_LIFT_BIN && f->raw_roll_on && a->load_item >= 0) {
+        /* The tote rolls off the lane end and settles on the deck. */
+        AgvLoadItem *it = &f->bins[a->load_item];
+        Vec3 deck = mat4_get_translation(it->pose);
+        float roll = ease_smootherstep(clampf(a->timer / AGV_ROLL_ON_TIME, 0.0f, 1.0f));
+        Vec3 p = vec3_lerp(f->raw_source, deck, roll);
+        it->pose = item_pose(p, p.y, a->heading + 0.5f * MATH_PI);
+    }
+    if (a->timer < (act == AGV_ACT_LIFT_BIN ? AGV_ROLL_ON_TIME : AGV_LIFT_TIME)) return false;
 
     a->battery -= AGV_DRAIN_PER_LIFT;
     a->timer = 0.0f;
@@ -1114,6 +1167,10 @@ static void update_vehicle(AgvFleet *f, Agv *a, float dt)
     }
     if (!a->running) {
         if (!do_action(f, a, dt)) return;
+        if (f->stand_managed && a->load == AGV_LOAD_BIN && a->node == f->n_raw_pick && f->drop_bin >= 0) {
+            a->state = AGV_ST_WAIT_LOAD; /* the drop stand still holds a tote */
+            return;
+        }
         if (a->cursor >= a->route_len - 1) {
             finish_mission(f, a);
             return;

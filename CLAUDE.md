@@ -29,20 +29,21 @@ ctest --test-dir build --output-on-failure
 ./build/factory --selftest 900
 ```
 
-- 17 suites in `tests/`: matrix, bezier, collision (includes clipping), kinematics, production, ssao, workers, tangents, asrs, energy (includes heat map), welding (includes particles), agv, oee (includes maintenance), overhead, videowall, orders, daylight. 1,456,178 checks at last run, 1,453,990 of them in welding (per-spark and per-step checks).
+- 19 suites in `tests/`: matrix, bezier, collision (includes clipping), kinematics, production, ssao, workers, tangents, asrs, energy (includes heat map), welding (includes particles), agv, oee (includes maintenance), overhead, videowall, orders, daylight, culling, loader.
 - `test_production.c` uses its own fixture layout in GL coordinates (`test_orders.c` repeats it). `--selftest` runs the whole plant against the layout read from the real GLBs (64 obstacles). Run both after touching `simulation.c`, `robot.c`, `kinematics.c`, any feature core module or anything in `blender/`.
 - Last known good `--selftest 900` (exact output, macOS arm64):
 
 ```
-[selftest] 900 s simulated: released 35, completed 21, rejected 4, in process 10, pallets 1, rate 1.50/min
-[selftest] AS/RS: 52 cycles (16 dual), avg 13.6 s, stock 58, requests 35, bins out 34
-[selftest] AGV: pallets delivered 1, raw bins 20 (AS/RS taken 20, expired 14), 466 m driven, battery 85/21/79 %
+[selftest] 900 s simulated: released 36, completed 25, rejected 2, in process 9, pallets 1, rate 2.00/min
+[selftest] AS/RS: 5 cycles (0 dual), avg 13.1 s, stock 55, requests 5, bins out 4
+[selftest] Infeed loader: 36 castings loaded, 4 totes emptied, 4 left in the tote
+[selftest] AGV: pallets delivered 1, raw bins 4 (AS/RS taken 4, expired 0), 656 m driven, battery 77/27/67 %
 [selftest] Overhead: fed 11, loaded 11, coated 8, unloaded 7, shipped 6, in system 5, carriers loaded 4 of 23
-[selftest] Robot01: 61 cycles, collision ticks 0, IK alarm ticks 0
-[selftest] Robot02: 85 cycles, collision ticks 0, IK alarm ticks 0
+[selftest] Robot01: 63 cycles, collision ticks 0, IK alarm ticks 0
+[selftest] Robot02: 89 cycles, collision ticks 0, IK alarm ticks 0
 [selftest] Robot03 (welding): 11 frames welded, 11 delivered, 71 seams, arc 608 s, wire 79.0 m, collision ticks 0, seam IK max 0.500 mm, move IK max 0.500 mm
-[selftest] OEE line 46.7% (A 99.1% P 56.1% Q 84.0%), work orders 1, services 1, breakdowns 0
-[selftest] Orders (FIFO): done 6, open 6 (late 1), on time 67%, lead 551 s, CNC tool changes 10, cap purges 10, setup 10.0%
+[selftest] OEE line 55.6% (A 99.1% P 60.5% Q 92.6%), work orders 1, services 1, breakdowns 0
+[selftest] Orders (FIFO): done 6, open 6 (late 1), on time 83%, lead 427 s, CNC tool changes 7, cap purges 7, setup 7.0%
 [selftest] PASS
 ```
 
@@ -57,7 +58,7 @@ ctest --test-dir build --output-on-failure
 | Option | Use |
 |---|---|
 | `--screen N` | start on screen 1 to 6 |
-| `--screenshots` | capture 19 views (all screens plus feature views) to `screenshots/`, then exit (use to check UI changes visually) |
+| `--screenshots` | capture 20 views (all screens plus feature views) to `screenshots/`, then exit (use to check UI changes visually) |
 | `--frames N` | exit after N frames (smoke test) |
 | `--bench` | frame rate and GPU ms per pass for 5 fixed views, vsync off |
 | `--size WxH` | window size in points |

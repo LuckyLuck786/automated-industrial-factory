@@ -20,6 +20,7 @@
 #define AGE_OFFSET 5
 #define AGE_STEP_SECONDS 10.0
 #define FIRST_BIN_ID 1
+#define LANE_CREEP 0.02f /* m/s at the very end of a lane move */
 
 static const char *PHASE_NAMES[] = {"IDLE", "TRAVEL", "WAIT LANE", "FORKS OUT", "LIFT", "FORKS IN"};
 static const char *CYCLE_NAMES[] = {"none", "single store", "single retrieve", "dual command"};
@@ -69,12 +70,45 @@ float asrs_profile_velocity(float t, float d, float vmax, float amax)
     return amax * (total - t);
 }
 
+/* Integral of asrs_profile_distance from 0 to t. */
+static double profile_integral(double t, double d, float vmax, float amax)
+{
+    double total = asrs_profile_time((float)d, vmax, amax);
+    if (t <= 0.0) return 0.0;
+    double vp = peak_velocity((float)d, vmax, amax), ta = vp / amax, area = 0.0;
+    double t1 = fmin(t, ta);
+    area += amax * t1 * t1 * t1 / 6.0;
+    if (t > ta) {
+        double c = fmin(t, total - ta) - ta;
+        area += 0.5 * vp * ta * c + 0.5 * vp * c * c;
+    }
+    if (t > total - ta) {
+        double r0 = ta, r1 = fmax(total - t, 0.0);
+        area += d * (r0 - r1) - amax * (r0 * r0 * r0 - r1 * r1 * r1) / 6.0;
+    }
+    if (t > total) area += d * (t - total);
+    return area;
+}
+
+float asrs_scurve_time(float d, float vmax, float amax)
+{
+    return d > 0.0f ? asrs_profile_time(d, vmax, amax) + ASRS_JERK_TIME : 0.0f;
+}
+
+float asrs_scurve_distance(float t, float d, float vmax, float amax)
+{
+    if (t <= 0.0f || d <= 0.0f) return 0.0f;
+    if (t >= asrs_scurve_time(d, vmax, amax)) return d;
+    return (float)((profile_integral(t, d, vmax, amax) - profile_integral((double)t - ASRS_JERK_TIME, d, vmax, amax)) /
+                   ASRS_JERK_TIME);
+}
+
 static void axis_move(AsrsAxis *ax, float target)
 {
     ax->from = ax->pos;
     ax->to = target;
     ax->t = 0.0f;
-    ax->duration = asrs_profile_time(fabsf(target - ax->pos), ax->vmax, ax->amax);
+    ax->duration = asrs_scurve_time(fabsf(target - ax->pos), ax->vmax, ax->amax);
     ax->moving = ax->duration > 0.0f;
     if (!ax->moving) ax->pos = target;
 }
@@ -84,7 +118,7 @@ static void axis_step(AsrsAxis *ax, float dt)
     if (!ax->moving) return;
     ax->t += dt;
     float d = fabsf(ax->to - ax->from);
-    float s = asrs_profile_distance(ax->t, d, ax->vmax, ax->amax);
+    float s = asrs_scurve_distance(ax->t, d, ax->vmax, ax->amax);
     ax->pos = ax->from + (ax->to >= ax->from ? s : -s);
     if (ax->t >= ax->duration) {
         ax->pos = ax->to;
@@ -120,19 +154,19 @@ static float leave_height(const AsrsStop *st)
 
 static float travel_time(float x0, float z0, float x1, float z1)
 {
-    return fmaxf(asrs_profile_time(fabsf(x1 - x0), ASRS_TRAVEL_VMAX, ASRS_TRAVEL_AMAX),
-                 asrs_profile_time(fabsf(z1 - z0), ASRS_LIFT_VMAX, ASRS_LIFT_AMAX));
+    return fmaxf(asrs_scurve_time(fabsf(x1 - x0), ASRS_TRAVEL_VMAX, ASRS_TRAVEL_AMAX),
+                 asrs_scurve_time(fabsf(z1 - z0), ASRS_LIFT_VMAX, ASRS_LIFT_AMAX));
 }
 
 /* Cycle time: per stop, t = max(tx, tz) + 2 t_fork + t_lift-stroke. */
 static float stops_time(const AsrsStop *stops, int n, float x, float z)
 {
     float t = 0.0f;
-    float tf_stroke = asrs_profile_time(2.0f * ASRS_FORK_CLEARANCE, ASRS_LIFT_VMAX, ASRS_LIFT_AMAX);
+    float tf_stroke = asrs_scurve_time(2.0f * ASRS_FORK_CLEARANCE, ASRS_LIFT_VMAX, ASRS_LIFT_AMAX);
     for (int i = 0; i < n; ++i) {
         const AsrsStop *st = &stops[i];
         t += travel_time(x, z, st->x, approach_height(st));
-        t += 2.0f * asrs_profile_time(fabsf(st->fork), ASRS_FORK_VMAX, ASRS_FORK_AMAX) + tf_stroke;
+        t += 2.0f * asrs_scurve_time(fabsf(st->fork), ASRS_FORK_VMAX, ASRS_FORK_AMAX) + tf_stroke;
         x = st->x;
         z = leave_height(st);
     }
@@ -195,6 +229,7 @@ int asrs_retrieval_slot(const Asrs *a)
 static void lane_push(AsrsLane *l, int bin)
 {
     l->s[l->count] = 0.0f;
+    l->v[l->count] = 0.0f;
     l->bin[l->count] = bin;
     l->count++;
 }
@@ -204,6 +239,7 @@ static int lane_pop_front(AsrsLane *l)
     int bin = l->bin[0];
     for (int i = 1; i < l->count; ++i) {
         l->s[i - 1] = l->s[i];
+        l->v[i - 1] = l->v[i];
         l->bin[i - 1] = l->bin[i];
     }
     l->count--;
@@ -221,7 +257,12 @@ static void lane_step(AsrsLane *l, float dt)
 {
     for (int i = 0; i < l->count; ++i) {
         float limit = i == 0 ? l->length : l->s[i - 1] - ASRS_BIN_PITCH;
-        l->s[i] = fminf(l->s[i] + ASRS_LANE_SPEED * dt, fmaxf(limit, l->s[i]));
+        float room = limit - l->s[i];
+        if (room <= 0.0f) { l->v[i] = 0.0f; continue; }
+        /* Accelerate to lane speed; brake along v = sqrt(2 a room), never slower than a creep. */
+        float brake = fmaxf(LANE_CREEP, sqrtf(2.0f * ASRS_LANE_ACCEL * room));
+        l->v[i] = fminf(fminf(l->v[i] + ASRS_LANE_ACCEL * dt, ASRS_LANE_SPEED), brake);
+        l->s[i] = fminf(l->s[i] + l->v[i] * dt, limit);
     }
 }
 
@@ -426,7 +467,7 @@ void asrs_step(Asrs *a, float dt)
     update_crane(a, dt);
 
     /* Standalone: clear an outbound bin nobody collects. */
-    if (lane_front_ready(&a->out_lane)) {
+    if (!a->external_pickup && lane_front_ready(&a->out_lane)) {
         a->out_wait += dt;
         if (a->out_wait >= ASRS_PICKUP_TIMEOUT) {
             lane_pop_front(&a->out_lane);

@@ -35,6 +35,7 @@ typedef enum { LOOK_RAW, LOOK_MACHINED, LOOK_ASSEMBLED, LOOK_BOXED } ProductLook
 typedef enum {
     HOLDER_NONE,
     HOLDER_CONVEYOR,
+    HOLDER_LOADER, /* on the infeed loader tool, tote to C1 */
     HOLDER_ROBOT,
     HOLDER_FIXTURE,
     HOLDER_TRANSFER, /* scripted motion: pusher stroke, chute slide */

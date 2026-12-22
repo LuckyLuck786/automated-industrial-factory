@@ -227,3 +227,14 @@ CNC_MAGAZINE_OFFSET = (-0.70, 0.10)  # magazine centre relative to CNC_FIXTURE (
 CNC_MAGAZINE_RADIUS = 0.17           # pocket circle radius
 CNC_MAGAZINE_DISC_Z = 1.31           # top of the carousel disc
 CNC_TOOL_POCKETS = 8                 # must match TOOL_POCKETS in include/orders.h
+
+# ---------------------------------------------------------------------------
+# Infeed loader: gantry over the empties stack, the AGV raw drop stand and the
+# start of conveyor C1 (all on x of the stand).
+# ---------------------------------------------------------------------------
+LOADER_BEAM_X = AGV_NODES["RawDrop"][0]
+LOADER_BEAM_Z = 2.55                 # beam underside
+LOADER_POST_Y = (5.0, 10.1)          # south and north posts
+LOADER_REST_Y = AGV_NODES["RawDrop"][1]
+LOADER_TOOL_Z = 1.60                 # tool face at rest = safe travel height
+LOADER_STACK = (AGV_NODES["RawDrop"][0], 9.25)

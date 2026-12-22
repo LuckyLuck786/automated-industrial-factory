@@ -60,6 +60,12 @@ typedef struct {
     NodeRef load_frame, unload_frame, rack[OVERHEAD_RACK_SLOTS], fan[OVERHEAD_FAN_COUNT];
 } OverheadNodes;
 
+/* Infeed loader: carriage (beam) > head (cross slide) > stage > tool (telescope) */
+typedef struct {
+    NodeRef carriage, head, stage, tool;
+} LoaderNodes;
+#define LOADER_ZONE_PREFIX "Loader_"
+
 typedef struct FactoryScene {
     Model models[MODEL_COUNT];
 
@@ -90,6 +96,7 @@ typedef struct FactoryScene {
     AABB building;
     WorkerRig worker_rig;
     AsrsNodes asrs;
+    LoaderNodes loader;
     WeldingNodes weld; /* feature 04 */
     OverheadNodes overhead;
 } FactoryScene;

@@ -2936,6 +2936,32 @@
    "flags": {}
   },
   {
+   "name": "Loader_Beam",
+   "type": "MESH",
+   "flags": {}
+  },
+  {
+   "name": "Loader_PostN",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Loader_PostS",
+   "type": "MESH",
+   "flags": {
+    "obstacle": 1
+   }
+  },
+  {
+   "name": "Loader_StackMarking",
+   "type": "MESH",
+   "flags": {
+    "noshadow": 1
+   }
+  },
+  {
    "name": "Maintenance_Area",
    "type": "MESH",
    "flags": {}
@@ -4949,6 +4975,16 @@
    "flags": {}
   },
   {
+   "name": "Spot_Loader_Stack",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
+   "name": "Spot_Loader_Tool",
+   "type": "EMPTY",
+   "flags": {}
+  },
+  {
    "name": "Spot_OH_Booth_In",
    "type": "EMPTY",
    "flags": {}
@@ -5406,6 +5442,20 @@
   },
   {
    "name": "AGV_Bin_3",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "AGV_Bin_4",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "AGV_Bin_5",
    "type": "MESH",
    "flags": {
     "dynamic": 1
@@ -6450,6 +6500,34 @@
    "flags": {
     "dynamic": 1,
     "noshadow": 1
+   }
+  },
+  {
+   "name": "Loader_Carriage",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Loader_Head",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Loader_Stage",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
+   }
+  },
+  {
+   "name": "Loader_Tool",
+   "type": "MESH",
+   "flags": {
+    "dynamic": 1
    }
   },
   {

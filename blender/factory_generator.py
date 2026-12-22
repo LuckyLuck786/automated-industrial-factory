@@ -28,6 +28,7 @@ from common import (PROJECT_ROOT, MeshBuilder, collection, generate_textures, ma
                     make_object, material_records, reset_scene, rotate_mesh_x90, text_mesh)
 from andon_generator import build_andon, video_wall_screen  # noqa: E402  feature 12
 from asrs_generator import build_asrs  # noqa: E402
+from loader_generator import build_loader  # noqa: E402
 from welding_generator import build_welding  # noqa: E402
 from overhead_generator import build_overhead  # noqa: E402
 from daylight_generator import build_daylight  # noqa: E402  feature 11
@@ -727,6 +728,7 @@ def main():
         build_robot(name, pos, yaw, robots, M)
     build_products(products, M)
     build_agv(factory, machines, M)
+    build_loader(factory, machines, M)
 
     os.makedirs(EXPORT_DIR, exist_ok=True)
     manifest = {}

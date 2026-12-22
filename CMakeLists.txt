@@ -58,6 +58,7 @@ add_library(factory_core STATIC
   src/workers.c
   src/tangents.c # feature 10: tangent frames for normal mapping
   src/asrs.c
+  src/loader.c
   src/welding.c
   src/particles.c
   src/overhead.c
@@ -75,7 +76,7 @@ endif()
 # Unit tests (CTest)
 # ---------------------------------------------------------------------------
 enable_testing()
-foreach(test_name matrix bezier collision kinematics production ssao workers tangents asrs energy welding agv oee overhead videowall orders daylight culling)
+foreach(test_name matrix bezier collision kinematics production ssao workers tangents asrs energy welding agv oee overhead videowall orders daylight culling loader)
   add_executable(test_${test_name} tests/test_${test_name}.c)
   target_link_libraries(test_${test_name} PRIVATE factory_core)
   target_compile_options(test_${test_name} PRIVATE ${FACTORY_WARNINGS})
